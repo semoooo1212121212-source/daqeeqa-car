@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دقيقة كار — تسجيل دخول الأدمن</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0a1929 0%, #1a3a5c 100%);
+    padding: 20px;
+}
+.login-box {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    padding: 40px 35px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+.logo {
+    text-align: center;
+    margin-bottom: 30px;
+}
+.logo h1 {
+    color: #4fc3f7;
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+.logo p {
+    color: #94a3b8;
+    font-size: 14px;
+}
+.form-group {
+    margin-bottom: 20px;
+}
+.form-group label {
+    display: block;
+    color: #cbd5e1;
+    font-size: 14px;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+.form-group input {
+    width: 100%;
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 15px;
+    transition: all 0.3s;
+    direction: ltr;
+    text-align: right;
+}
+.form-group input:focus {
+    outline: none;
+    border-color: #4fc3f7;
+    background: rgba(79, 195, 247, 0.08);
+    box-shadow: 0 0 0 3px rgba(79, 195, 247, 0.15);
+}
+button {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #4fc3f7 0%, #2196f3 100%);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-top: 10px;
+}
+button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(33, 150, 243, 0.3);
+}
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+.error {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #fca5a5;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 16px;
+    display: none;
+}
+.error.show { display: block; }
+.success {
+    background: rgba(34, 197, 94, 0.15);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    color: #86efac;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 16px;
+    display: none;
+}
+.success.show { display: block; }
+.footer {
+    text-align: center;
+    margin-top: 25px;
+    color: #64748b;
+    font-size: 12px;
+}
+</style>
+</head>
+<body>
+    <div class="login-box">
+        <div class="logo">
+            <h1>دقيقة كار</h1>
+            <p>لوحة التحكم — تسجيل الدخول</p>
+        </div>
+
+        <div id="error" class="error"></div>
+        <div id="success" class="success"></div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="username">اسم المستخدم</label>
+                <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password">كلمة المرور</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+            </div>
+
+            <button type="submit" id="submitBtn">دخول</button>
+        </form>
+
+        <div class="footer">
+            © 2026 دقيقة كار — جميع الحقوق محفوظة
+        </div>
+    </div>
+
+    <script src="daqeeqa-sync.js"></script>
+    <script>
+        const form = document.getElementById('loginForm');
+        const errorEl = document.getElementById('error');
+        const successEl = document.getElementById('success');
+        const btn = document.getElementById('submitBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorEl.classList.remove('show');
+            successEl.classList.remove('show');
+            btn.disabled = true;
+            btn.textContent = 'جاري التحقق...';
+
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+
+            try {
+                const result = await window.daqeeqaLogin(username, password);
+                if (result.ok) {
+                    successEl.textContent = `مرحباً ${result.user.full_name || result.user.username}، جاري التحويل...`;
+                    successEl.classList.add('show');
+
+                    const params = new URLSearchParams(location.search);
+                    const redirect = params.get('redirect') || '/daqeeqa-car/admin.html';
+                    setTimeout(() => location.href = redirect, 800);
+                } else {
+                    errorEl.textContent = result.error;
+                    errorEl.classList.add('show');
+                    btn.disabled = false;
+                    btn.textContent = 'دخول';
+                }
+            } catch (err) {
+                errorEl.textContent = 'حدث خطأ في الاتصال';
+                errorEl.classList.add('show');
+                btn.disabled = false;
+                btn.textContent = 'دخول';
+            }
+        });
+    </script>
+</body>
+</html>

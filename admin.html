@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>دقيقة كار – لوحة التحكم</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>if(typeof pdfjsLib!=="undefined") pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#0d1117;color:#e0e6f0;min-height:100vh}
+:root{--blue:#1A6FBF;--blue2:#3b9eff;--dark:#0d1b2e;--card:#111827;--border:#1e3a5f;--green:#22c55e;--red:#ef4444;--amber:#f59e0b}
+
+/* Header */
+.topbar{background:linear-gradient(135deg,#0d1b2e,#1a2d4a);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--blue)}
+.topbar .logo{font-size:20px;font-weight:800;color:#fff}.topbar .logo span{color:var(--blue2)}
+.topbar .badge{background:rgba(26,111,191,.2);border:1px solid var(--blue);border-radius:8px;padding:4px 12px;font-size:12px;color:var(--blue2)}
+
+/* Layout */
+.layout{display:flex;min-height:calc(100vh - 56px)}
+.sidebar{width:200px;background:#0a1628;border-left:1px solid var(--border);padding:16px 0;flex-shrink:0}
+.nav-item{padding:11px 20px;font-size:14px;cursor:pointer;color:var(--muted,#8ab0d0);display:flex;align-items:center;gap:8px;transition:all .2s}
+.nav-item:hover{background:rgba(26,111,191,.1);color:#fff}
+.nav-item.active{background:rgba(26,111,191,.2);color:var(--blue2);border-right:3px solid var(--blue2)}
+.main{flex:1;padding:24px;overflow-y:auto}
+
+/* Cards */
+.page{display:none}.page.active{display:block}
+.section-title{font-size:18px;font-weight:700;color:#fff;margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.section-title .icon{background:var(--blue);width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* Form controls */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:600;color:#c0d4e8;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;background:#0d1b2e;border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;font-size:14px;color:#e0e6f0;font-family:inherit;outline:none;direction:rtl;transition:border-color .2s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue)}
+.field textarea{min-height:80px;resize:vertical}
+.field input::placeholder,.field textarea::placeholder{color:#3a5068}
+select option{background:#0d1b2e}
+
+/* Buttons */
+.btn{border:none;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;display:inline-flex;align-items:center;gap:7px}
+.btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:var(--blue2)}
+.btn-success{background:var(--green);color:#fff}.btn-success:hover{opacity:.85}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{opacity:.85}
+.btn-ghost{background:rgba(26,111,191,.1);color:var(--blue2);border:1px solid var(--blue)}.btn-ghost:hover{background:rgba(26,111,191,.2)}
+.btn-sm{padding:7px 12px;font-size:12px;border-radius:8px}
+
+/* Cars list */
+.car-row{background:#0d1b2e;border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;transition:border-color .2s}
+.car-row:hover{border-color:var(--blue)}
+.car-thumb{width:80px;height:56px;border-radius:8px;object-fit:cover;background:#1a2d4a;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;overflow:hidden}
+.car-thumb img{width:100%;height:100%;object-fit:cover}
+.car-details{flex:1}
+.car-name{font-size:15px;font-weight:700;color:#fff}
+.car-prices{font-size:12px;color:#8ab0d0;margin-top:4px}
+.car-prices span{color:var(--blue2);font-weight:600}
+.car-actions{display:flex;gap:8px;flex-shrink:0}
+
+/* Image upload */
+.img-upload-area{border:2px dashed var(--border);border-radius:12px;padding:24px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.img-upload-area:hover{border-color:var(--blue);background:rgba(26,111,191,.05)}
+.img-upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.img-upload-area .upload-icon{font-size:32px;margin-bottom:8px}
+.img-upload-area p{font-size:13px;color:#8ab0d0}
+.img-preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.img-preview-item{position:relative;width:80px;height:60px}
+.img-preview-item img{width:100%;height:100%;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
+.img-preview-item .del-img{position:absolute;top:-6px;right:-6px;background:var(--red);border:none;border-radius:50%;width:18px;height:18px;font-size:11px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
+
+/* Stats */
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center}
+.stat-card .num{font-size:28px;font-weight:800;color:var(--blue2)}
+.stat-card .lbl{font-size:12px;color:#8ab0d0;margin-top:4px}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#22c55e;color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;font-weight:600;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.toast.error{background:var(--red)}
+
+/* Modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;width:90%;max-width:560px;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:17px;font-weight:700;color:#fff;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center}
+.close-modal{background:none;border:none;color:#8ab0d0;font-size:20px;cursor:pointer}
+
+/* Specs tags */
+.spec-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.spec-tag{background:rgba(26,111,191,.15);border:1px solid var(--blue);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--blue2);display:flex;align-items:center;gap:5px}
+.spec-tag button{background:none;border:none;color:#8ab0d0;cursor:pointer;font-size:13px;line-height:1;padding:0}
+.spec-input-row{display:flex;gap:8px}
+.spec-input-row input{flex:1}
+
+@media(max-width:600px){.layout{flex-direction:column}.sidebar{width:100%;display:flex;flex-wrap:wrap;padding:8px}.nav-item{padding:8px 12px;font-size:12px}.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">دقيقة <span>كار</span> — لوحة التحكم</div>
+  <div class="badge">⚙️ Admin Panel</div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="nav-item active" onclick="showPage('dashboard')">📊 الرئيسية</div>
+    <div class="nav-item" onclick="showPage('cars')">🚗 السيارات</div>
+    <div class="nav-item" onclick="showPage('add-car')">➕ إضافة سيارة</div>
+    <div class="nav-item" onclick="showPage('banks')">🏦 جهات التمويل</div>
+    <div class="nav-item" onclick="showPage('agent-info')">👤 معلومات الوكيل</div>
+    <div class="nav-item" onclick="showPage('export')">📤 تصدير للوكيل</div>
+  </div>
+
+  <div class="main">
+
+    <!-- Dashboard -->
+    <div class="page active" id="page-dashboard">
+      <div class="section-title"><div class="icon">📊</div>الرئيسية</div>
+      <div class="grid3" id="statsGrid"></div>
+      <div class="card" style="margin-top:16px">
+        <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:12px">🚗 السيارات المضافة</div>
+        <div id="dashCarsList"></div>
+      </div>
+    </div>
+
+    <!-- Cars -->
+    <div class="page" id="page-cars">
+      <div class="section-title"><div class="icon">🚗</div>إدارة السيارات</div>
+      <div id="carsList"></div>
+      <button class="btn btn-primary" onclick="showPage('add-car')">➕ إضافة سيارة جديدة</button>
+    </div>
+
+    <!-- Add Car -->
+    <div class="page" id="page-add-car">
+      <div class="section-title"><div class="icon">➕</div><span id="formTitle">إضافة سيارة جديدة</span></div>
+      <div class="card">
+        <div class="grid2">
+          <div class="field"><label>اسم السيارة *</label><input id="carName" placeholder="مثال: فاو بيستون T70 2026"/></div>
+          <div class="field"><label>الفئة</label>
+            <select id="carType">
+              <option value="suv">SUV</option><option value="sedan">سيدان</option>
+              <option value="pickup">بيكاب</option><option value="hatchback">هاتشباك</option>
+            </select>
+          </div>
+          <div class="field"><label>سعر الكاش (ريال) * — بدون ضريبة القيمة المضافة</label><input id="carCashPrice" type="number" placeholder="65000"/><div style="font-size:11px;color:#8ab0d0;margin-top:4px">💡 السعر بدون القيمة المضافة 15%. تُضاف تلقائياً.</div></div>
+          <div class="field"><label>سعر التمويل (ريال) * — بدون ضريبة القيمة المضافة</label><input id="carFinancePrice" type="number" placeholder="70000"/></div>
+          <div class="field"><label>الوصف / الشعار</label><input id="carTag" placeholder="مثال: 🔥 عرض خاص"/></div>
+          <div class="field"><label>إيموجي (إن لم يوجد صور)</label><input id="carEmoji" placeholder="🚗"/></div>
+          <div class="field"><label>الضمان</label><input id="carWarranty" placeholder="مثال: ضمان 3 سنوات أو 100,000 كم"/></div>
+        </div>
+
+        <div class="field">
+          <label>المواصفات</label>
+          <div class="spec-input-row"><input id="specInput" placeholder="مثال: 1.5T توربو" onkeydown="if(event.key==='Enter'){event.preventDefault();addSpec()}"/><button class="btn btn-ghost btn-sm" onclick="addSpec()">+ إضافة</button></div>
+          <div class="spec-tags" id="specTags"></div>
+        </div>
+
+        <div class="field">
+          <label>صور السيارة</label>
+          <div class="img-upload-area">
+            <input type="file" id="imgUpload" multiple accept="image/*" onchange="handleImages(this)"/>
+            <div class="upload-icon">📸</div>
+            <p>اضغط لرفع الصور أو اسحبها هنا<br/><small>يمكن رفع عدة صور مرة واحدة</small></p>
+          </div>
+          <div class="img-preview" id="imgPreview"></div>
+        </div>
+
+
+        <div class="card" style="margin-top:12px">
+          <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:12px">🎨 ألوان السيارة وصورها</div>
+          <div id="colorsList"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <input id="newColorName" placeholder="اسم اللون (مثال: أبيض، أسود...)" style="flex:1;min-width:160px;padding:8px 12px;background:#0d1b2e;border:1px solid var(--border);border-radius:8px;color:#fff;font-size:13px"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();addColor()}"/>
+            <button class="btn btn-ghost btn-sm" onclick="addColor()">+ إضافة لون</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-success" onclick="saveCar()">💾 حفظ السيارة</button>
+          <button class="btn btn-ghost" onclick="resetForm();showPage('cars')">إلغاء</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Policy -->
+    <!-- Documents -->
+    <div class="page" id="page-docs">
+      <div class="section-title"><div class="icon">📄</div>الأوراق المطلوبة</div>
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">💵 شراء كاش</div>
+        <div id="docsCash"></div>
+        <div class="spec-input-row" style="margin-top:10px">
+          <input id="docCashInput" placeholder="أضف ورقة مطلوبة..." onkeydown="if(event.key==='Enter'){event.preventDefault();addDoc('cash')}"/>
+          <button class="btn btn-ghost btn-sm" onclick="addDoc('cash')">+ إضافة</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">🏛️ تمويل حكومي — راتب محوّل ✅</div>
+        <div id="docsGovMohawal"></div>
+        <div class="spec-input-row" style="margin-top:10px">
+          <input id="docGovMohawalInput" placeholder="أضف ورقة مطلوبة..." onkeydown="if(event.key==='Enter'){event.preventDefault();addDoc('gov_mohawal')}"/>
+          <button class="btn btn-ghost btn-sm" onclick="addDoc('gov_mohawal')">+ إضافة</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">🏛️ تمويل حكومي — راتب غير محوّل ❌</div>
+        <div id="docsGovNonMohawal"></div>
+        <div class="spec-input-row" style="margin-top:10px">
+          <input id="docGovNonMohawalInput" placeholder="أضف ورقة مطلوبة..." onkeydown="if(event.key==='Enter'){event.preventDefault();addDoc('gov_nonmohawal')}"/>
+          <button class="btn btn-ghost btn-sm" onclick="addDoc('gov_nonmohawal')">+ إضافة</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">🏢 تمويل قطاع خاص — راتب محوّل ✅</div>
+        <div id="docsPrivateMohawal"></div>
+        <div class="spec-input-row" style="margin-top:10px">
+          <input id="docPrivateMohawalInput" placeholder="أضف ورقة مطلوبة..." onkeydown="if(event.key==='Enter'){event.preventDefault();addDoc('private_mohawal')}"/>
+          <button class="btn btn-ghost btn-sm" onclick="addDoc('private_mohawal')">+ إضافة</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">🏢 تمويل قطاع خاص — راتب غير محوّل ❌</div>
+        <div id="docsPrivateNonMohawal"></div>
+        <div class="spec-input-row" style="margin-top:10px">
+          <input id="docPrivateNonMohawalInput" placeholder="أضف ورقة مطلوبة..." onkeydown="if(event.key==='Enter'){event.preventDefault();addDoc('private_nonmohawal')}"/>
+          <button class="btn btn-ghost btn-sm" onclick="addDoc('private_nonmohawal')">+ إضافة</button>
+        </div>
+      </div>
+      <button class="btn btn-success" onclick="saveDocs()">💾 حفظ الأوراق</button>
+    </div>
+
+    <!-- Banks Policy Page -->
+    <div class="page" id="page-banks">
+
+      <!-- LIST VIEW -->
+      <div id="banksListView">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+          <div class="section-title" style="margin:0"><div class="icon">🏦</div>جهات التمويل</div>
+          <button class="btn btn-primary" onclick="openBankEditor(-1)">➕ إضافة جهة تمويل</button>
+        </div>
+        <div id="bankCards"><div style="color:#8ab0d0;font-size:14px;padding:24px">لا توجد جهات تمويل بعد — اضغط إضافة</div></div>
+      </div>
+
+      <!-- EDITOR VIEW -->
+      <div id="bankEditorView" style="display:none">
+        <!-- Editor header -->
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" onclick="closeBankEditor()">← رجوع</button>
+          <div id="editorTitle" style="font-size:16px;font-weight:700;color:#fff">جهة تمويل جديدة</div>
+          <button class="btn btn-success" style="margin-right:auto" onclick="saveBankEditor()">💾 حفظ</button>
+        </div>
+        <!-- Editor tabs -->
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px" id="editorTabBtns">
+          <button class="btn btn-primary btn-sm" id="etb0" onclick="switchEditorTab(0)">⚙️ أساسيات</button>
+          <button class="btn btn-ghost btn-sm" id="etb1" onclick="switchEditorTab(1)">👥 فئات العملاء</button>
+          <button class="btn btn-ghost btn-sm" id="etb2" onclick="switchEditorTab(2)">📊 نسب المرابحة</button>
+          <button class="btn btn-ghost btn-sm" id="etb3" onclick="switchEditorTab(3)">📋 الأوراق المطلوبة</button>
+          <button class="btn btn-ghost btn-sm" id="etb4" onclick="switchEditorTab(4)">📎 المرفقات</button>
+          <button class="btn btn-ghost btn-sm" id="etb5" onclick="switchEditorTab(5)">💳 أنظمة التمويل</button>
+          <button class="btn btn-ghost btn-sm" id="etb6" onclick="switchEditorTab(6)">✅ الأهلية</button>
+        </div>
+
+        <!-- Tab 0: أساسيات -->
+        <div id="editorTab0">
+          <!-- معلومات عامة -->
+          <div class="card">
+            <div style="font-size:13px;font-weight:700;color:var(--blue2);margin-bottom:12px">🏦 معلومات الجهة</div>
+            <div class="grid2">
+              <div class="field"><label>اسم البنك / الجهة *</label><input id="ebName" placeholder="مثال: مصرف الراجحي"/></div>
+              <div class="field"><label>الحالة</label>
+                <select id="ebActive"><option value="1">✅ نشط</option><option value="0">⛔ غير نشط</option></select>
+              </div>
+              <div class="field"><label>الحد الأدنى للعمر</label><input id="ebAgeMin" type="number" placeholder="18"/></div>
+              <div class="field"><label>الحد الأقصى للعمر</label><input id="ebAgeMax" type="number" placeholder="75"/></div>
+              <div class="field"><label>أقصى مدة تمويل افتراضي (شهر)</label><input id="ebPeriod" type="number" placeholder="60"/></div>
+              <div class="field"><label>الحد الأدنى للدفعة الأولى (%)</label><input id="ebDownPayment" type="number" step="0.01" placeholder="0"/></div>
+            </div>
+            <div class="field"><label>ملاحظات عامة</label><textarea id="ebNotes" placeholder="ملاحظات داخلية..." style="min-height:60px"></textarea></div>
+            <div class="grid2" style="margin-top:10px">
+              <div class="field"><label>يقبل المخالفات المرورية</label>
+                <select id="bAcceptViolations"><option value="true">✅ نعم</option><option value="false">❌ لا</option></select>
+              </div>
+              <div class="field"><label>يقبل الكاش باك</label>
+                <select id="bAcceptCashback"><option value="true">✅ نعم</option><option value="false">❌ لا</option></select>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /editorTab0 -->
+
+        <!-- Tab 1: فئات العملاء -->
+        <div id="editorTab1" style="display:none">
+          <div style="font-size:12px;color:#8ab0d0;margin-bottom:12px">فعّل الفئات التي تدعمها هذه الجهة وحدد الحد الأدنى للراتب لكل فئة</div>
+          <div id="segmentsGrid"></div>
+        </div>
+
+        <!-- Tab 2: نسب المرابحة -->
+        <div id="editorTab2" style="display:none">
+          <!-- نسب المرابحة حسب نوع السيارة -->
+          <div class="card" style="margin-top:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+              <div style="font-size:13px;font-weight:700;color:var(--blue2)">📊 نسب المرابحة حسب نوع السيارة</div>
+              <button class="btn btn-ghost btn-sm" onclick="openTierForm(-1)">➕ إضافة فئة</button>
+            </div>
+            <div id="rateTiersTable"></div>
+
+            <!-- Tier form -->
+            <div id="tierForm" style="display:none;margin-top:14px;padding:14px;background:#0d1b2e;border-radius:10px;border:1px solid var(--border)">
+              <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:12px" id="tierFormTitle">إضافة فئة جديدة</div>
+              <div class="grid2">
+                <div class="field" style="grid-column:1/-1"><label>نوع / فئة السيارة *</label>
+                  <input id="tierCat" placeholder="مثال: هيونداي وتويوتا، سيارات صينية، جميع الماركات..."/>
+                </div>
+                <div class="field"><label>نسبة الدعم (%) — اختياري</label><input id="tierSupportRate" type="number" step="0.01" placeholder="0"/></div>
+                <div class="field"><label>نسبة محوّل (%)</label><input id="tierMohawal" type="number" step="0.01" placeholder="2.15"/></div>
+                <div class="field"><label>نسبة غير محوّل (%)</label><input id="tierNonMohawal" type="number" step="0.01" placeholder="2.95"/></div>
+                <div class="field"><label>دفعة أولى — محوّل (%)</label><input id="tierFirstPmt" type="number" step="0.01" placeholder="0"/></div>
+                <div class="field"><label>دفعة أولى — غير محوّل (%)</label><input id="tierFirstPmtNon" type="number" step="0.01" placeholder="0"/></div>
+                <div class="field"><label>دفعة أخيرة — محوّل (%)</label><input id="tierLastPmtMohawal" type="number" step="0.01" placeholder="0"/></div>
+                <div class="field"><label>دفعة أخيرة — غير محوّل (%)</label><input id="tierLastPmtNon" type="number" step="0.01" placeholder="0"/></div>
+                <div class="field"><label>مدة التمويل (شهر)</label><input id="tierPeriod" type="number" placeholder="60"/></div>
+                <div class="field"><label>رسوم إدارية (%)</label><input id="tierAdmin" type="number" step="0.01" placeholder="0"/></div>
+              </div>
+              <div class="field"><label>ملاحظات</label><input id="tierNotes" placeholder="اختياري..."/></div>
+              <div style="display:flex;gap:8px;margin-top:10px">
+                <button class="btn btn-success btn-sm" onclick="saveTierForm()">💾 حفظ الفئة</button>
+                <button class="btn btn-ghost btn-sm" onclick="closeTierForm()">إلغاء</button>
+              </div>
+            </div>
+          </div>
+        
+          <div class="card" style="margin-top:14px">
+            <div style="font-size:13px;font-weight:700;color:var(--blue2);margin-bottom:10px">📎 رفع ملف نسب المرابحة</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer">
+                📊 رفع Excel
+                <input type="file" accept=".xlsx,.xls" id="tiersExcelUpload" style="display:none" onchange="handleTiersFileUpload(this,'excel')"/>
+              </label>
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer">
+                📄 رفع PDF
+                <input type="file" accept=".pdf" id="tiersPdfUpload" style="display:none" onchange="handleTiersFileUpload(this,'pdf')"/>
+              </label>
+              <span id="tiersFileStatus" style="font-size:12px;color:#8ab0d0"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: الأوراق المطلوبة -->
+        <div id="editorTab3" style="display:none"><div style="font-size:12px;color:#8ab0d0;margin-bottom:12px">حدد الأوراق المطلوبة لكل فئة وحالة تحويل الراتب</div><div id="docsAccordion"></div></div>
+
+        <!-- Tab 4: المرفقات -->
+        <div id="editorTab4" style="display:none">
+          <div class="card">
+            <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">📊 ملف Excel</div>
+            <div id="ebExcelInfo" style="font-size:13px;color:#8ab0d0;margin-bottom:8px">لم يتم رفع ملف</div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-ghost btn-sm" onclick="document.getElementById('ebExcelInput').click()">📊 رفع Excel</button>
+              <button class="btn btn-ghost btn-sm" id="ebExcelDlBtn" style="display:none" onclick="downloadBankFile('excel')">⬇️ تحميل</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--red);display:none" id="ebExcelDelBtn" onclick="clearBankFile('excel')">🗑️ حذف</button>
+            </div>
+            <input type="file" id="ebExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleBankFile('excel',this)"/>
+          </div>
+          <div class="card" style="margin-top:12px">
+            <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">📄 ملف PDF</div>
+            <div id="ebPdfInfo" style="font-size:13px;color:#8ab0d0;margin-bottom:8px">لم يتم رفع ملف</div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-ghost btn-sm" onclick="document.getElementById('ebPdfInput').click()">📄 رفع PDF</button>
+              <button class="btn btn-ghost btn-sm" id="ebPdfDlBtn" style="display:none" onclick="downloadBankFile('pdf')">⬇️ تحميل</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--red);display:none" id="ebPdfDelBtn" onclick="clearBankFile('pdf')">🗑️ حذف</button>
+            </div>
+            <input type="file" id="ebPdfInput" accept=".pdf" style="display:none" onchange="handleBankFile('pdf',this)"/>
+          </div>
+          <div class="card" style="margin-top:12px">
+            <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">📝 ملاحظات داخلية</div>
+            <textarea id="ebInternalNotes" placeholder="ملاحظات خاصة بهذه الجهة..." style="width:100%;min-height:100px;background:#0d1b2e;border:1px solid var(--border);border-radius:10px;padding:12px;color:#e0e6f0;font-size:13px;outline:none;font-family:inherit"></textarea>
+          </div>
+        </div>
+
+        <!-- Tab 5: أنظمة التمويل -->
+        <div id="editorTab5" style="display:none">
+
+          <!-- نظام 50-50 -->
+          <div class="card" style="margin-top:14px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+              <div>
+                <div style="font-size:14px;font-weight:700;color:var(--blue2)">⚖️ نظام 50-50 (التمويل المقسّم)</div>
+                <div style="font-size:12px;color:#8ab0d0;margin-top:4px">يدفع العميل جزءاً الآن والباقي بعد 2–4 سنوات</div>
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                <input type="checkbox" id="balloonActive" style="width:16px;height:16px"/>
+                <span style="font-size:13px;color:#fff">مفعّل</span>
+              </label>
+            </div>
+            <div id="balloonBody">
+              <!-- نسب التقسيم المتاحة -->
+              <div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:10px">نسب التقسيم المتاحة</div>
+              <div id="balloonSplitsList"></div>
+              <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <input id="splitFirst" type="number" placeholder="أولى%" style="width:80px;padding:7px;background:#0d1b2e;border:1px solid var(--border);border-radius:8px;color:#fff;font-size:13px;text-align:center"/>
+                  <span style="color:#8ab0d0">—</span>
+                  <input id="splitSecond" type="number" placeholder="ثانية%" style="width:80px;padding:7px;background:#0d1b2e;border:1px solid var(--border);border-radius:8px;color:#fff;font-size:13px;text-align:center"/>
+                </div>
+                <button class="btn btn-ghost btn-sm" onclick="addBalloonSplit()">+ إضافة نسبة</button>
+              </div>
+
+              <!-- مدد التأجيل المتاحة -->
+              <div style="font-size:13px;font-weight:600;color:#fff;margin:16px 0 10px">مدد التأجيل المتاحة (سنوات)</div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap" id="balloonPeriodsList"></div>
+              <div style="display:flex;gap:8px;margin-top:10px">
+                <input id="balloonPeriodInput" type="number" min="1" max="10" placeholder="سنوات" style="width:100px;padding:7px;background:#0d1b2e;border:1px solid var(--border);border-radius:8px;color:#fff;font-size:13px;text-align:center"/>
+                <button class="btn btn-ghost btn-sm" onclick="addBalloonPeriod()">+ إضافة مدة</button>
+              </div>
+
+              <!-- الشروط الأساسية -->
+              <div style="font-size:13px;font-weight:600;color:#fff;margin:16px 0 10px">الشروط الأساسية</div>
+              <div class="field" style="margin-bottom:10px"><label>فئة السيارة (اختياري — فارغ = جميع الفئات)</label><input id="balloonCarCategory" placeholder="مثال: هيونداي وتويوتا، سيارات صينية..."/></div>
+              <div class="grid2">
+                <div class="field"><label>الحد الأدنى للراتب (ر.س)</label><input id="balloonMinSalary" type="number" placeholder="3000"/></div>
+                <div class="field"><label>الحد الأدنى لقيمة السيارة (ر.س)</label><input id="balloonMinCar" type="number" placeholder="0"/></div>
+                <div class="field"><label>الحد الأقصى لقيمة السيارة (ر.س)</label><input id="balloonMaxCar" type="number" placeholder="0"/></div>
+                <div class="field"><label>نسبة المرابحة للجزء المؤجل (%)</label><input id="balloonRate" type="number" step="0.01" placeholder="0"/></div>
+              </div>
+              <div class="field"><label>ملاحظات</label><input id="balloonNotes" placeholder="شروط إضافية لنظام 50-50..."/></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Tab 6: الأهلية + الجنسيات -->
+        <div id="editorTab6" style="display:none">
+
+          <!-- نسب الاستقطاع الديناميكي -->
+          <div class="card">
+            <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:16px">💰 نسب الاستقطاع من الراتب</div>
+
+            <!-- بدون التزامات -->
+            <div style="margin-bottom:18px">
+              <div style="font-size:13px;font-weight:700;color:#4ade80;margin-bottom:8px">🔹 بدون التزامات</div>
+              <div id="deductNoObligTable"></div>
+              <div id="deductNoObligForm" style="display:none;background:#0d1b2e;border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:8px">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+                  <div><label style="font-size:11px;color:#8ab0d0;display:block;margin-bottom:4px">من راتب</label><input id="dn_from" type="number" placeholder="0" style="width:90px;padding:6px;background:#141d2b;border:1px solid var(--border);border-radius:6px;color:#fff;font-size:12px"/></div>
+                  <div><label style="font-size:11px;color:#8ab0d0;display:block;margin-bottom:4px">إلى راتب (0=مفتوح)</label><input id="dn_to" type="number" placeholder="0" style="width:110px;padding:6px;background:#141d2b;border:1px solid var(--border);border-radius:6px;color:#fff;font-size:12px"/></div>
+                  <div><label style="font-size:11px;color:#8ab0d0;display:block;margin-bottom:4px">نسبة الاستقطاع %</label><input id="dn_rate" type="number" step="0.5" placeholder="45" style="width:100px;padding:6px;background:#141d2b;border:1px solid var(--border);border-radius:6px;color:#fff;font-size:12px"/></div>
+                  <button class="btn btn-success btn-sm" onclick="addDeductRow('noObl')">+ إضافة</button>
+                  <button class="btn btn-ghost btn-sm" onclick="document.getElementById('deductNoObligForm').style.display='none'">إلغاء</button>
+                </div>
+              </div>
+              <button class="btn btn-ghost btn-sm" style="margin-top:6px;font-size:12px" onclick="document.getElementById('deductNoObligForm').style.display='flex'">➕ إضافة شريحة</button>
+            </div>
+
+            <!-- التزامات شخصية / عقارية -->
+            <div style="margin-bottom:18px">
+              <div style="font-size:13px;font-weight:700;color:#f59e0b;margin-bottom:8px">🔹 التزامات شخصية / عقارية</div>
+              <div id="deductPersonalTable"></div>
+              <div id="deductPersonalForm" style="display:none;background:#0d1b2e;border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:8px">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+                  <div><label style="font-size:11px;color:#8ab0d0;display:block;margin-bottom:4px">من راتب</label><input id="dp_from" type="number" placeholder="0" style="width:90px;padding:6px;background:#141d2b;border:1px solid var(--border);border-radius:6px;color:#fff;font-size:12px"/></div>
+                  <div><label style="font-size:11px;color:#8ab0d0;display:block;margin-bottom:4px">إلى راتب (0=مفتوح)</label><input id="dp_to" type="number" placeholder="0" style="width:110px;padding:6px;background:#141d2b;border:1px solid var(--border);border-radius:6px;color:#fff;font-size:12px"/></div>
+                  <div><label style="font-size:11px;color:#8ab0d0;display:block;margin-bottom:4px">نسبة الاستقطاع %</label><input id="dp_rate" type="number" step="0.5" placeholder="55" style="width:100px;padding:6px;background:#141d2b;border:1px solid var(--border);border-radius:6px;color:#fff;font-size:12px"/></div>
+                  <button class="btn btn-success btn-sm" onclick="addDeductRow('personal')">+ إضافة</button>
+                  <button class="btn btn-ghost btn-sm" onclick="document.getElementById('deductPersonalForm').style.display='none'">إلغاء</button>
+                </div>
+              </div>
+              <button class="btn btn-ghost btn-sm" style="margin-top:6px;font-size:12px" onclick="document.getElementById('deductPersonalForm').style.display='flex'">➕ إضافة شريحة</button>
+            </div>
+
+            <!-- التزامات عقارية مدعومة -->
+            <div>
+              <div style="font-size:13px;font-weight:700;color:#60a5fa;margin-bottom:8px">🔹 التزامات عقارية مدعومة</div>
+              <div id="deductSupportedTable"></div>
+              <div id="deductSupportedForm" style="display:none;background:#0d1b2e;border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:8px">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+                  <div><label style="font-size:11px;color:#8ab0d0;display:block;margin-bottom:4px">من راتب</label><input id="ds_from" type="number" placeholder="0" style="width:90px;padding:6px;background:#141d2b;border:1px solid var(--border);border-radius:6px;color:#fff;font-size:12px"/></div>
+                  <div><label style="font-size:11px;color:#8ab0d0;display:block;margin-bottom:4px">إلى راتب (0=مفتوح)</label><input id="ds_to" type="number" placeholder="0" style="width:110px;padding:6px;background:#141d2b;border:1px solid var(--border);border-radius:6px;color:#fff;font-size:12px"/></div>
+                  <div><label style="font-size:11px;color:#8ab0d0;display:block;margin-bottom:4px">نسبة الاستقطاع %</label><input id="ds_rate" type="number" step="0.5" placeholder="55" style="width:100px;padding:6px;background:#141d2b;border:1px solid var(--border);border-radius:6px;color:#fff;font-size:12px"/></div>
+                  <div><label style="font-size:11px;color:#8ab0d0;display:block;margin-bottom:4px">قيمة الدعم (ر.س)</label><input id="ds_support" type="number" placeholder="100000" style="width:110px;padding:6px;background:#141d2b;border:1px solid var(--border);border-radius:6px;color:#fff;font-size:12px"/></div>
+                  <button class="btn btn-success btn-sm" onclick="addDeductRow('supported')">+ إضافة</button>
+                  <button class="btn btn-ghost btn-sm" onclick="document.getElementById('deductSupportedForm').style.display='none'">إلغاء</button>
+                </div>
+              </div>
+              <button class="btn btn-ghost btn-sm" style="margin-top:6px;font-size:12px" onclick="document.getElementById('deductSupportedForm').style.display='flex'">➕ إضافة شريحة</button>
+            </div>
+          </div>
+
+          <!-- شروط إضافية -->
+          <div class="card" style="margin-top:14px">
+            <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">🔒 شروط إضافية</div>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px">
+                <input type="checkbox" id="rejectServiceStop" style="width:16px;height:16px"/>
+                <span>رفض العملاء ذوي <strong>إيقاف الخدمات</strong></span>
+              </label>
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px">
+                <input type="checkbox" id="rejectMortgage" style="width:16px;height:16px"/>
+                <span>رفض العملاء ذوي <strong>التزام عقاري</strong></span>
+              </label>
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px">
+                <input type="checkbox" id="rejectViolations" style="width:16px;height:16px"/>
+                <span>رفض العملاء ذوي <strong>مخالفات مرورية</strong></span>
+              </label>
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px">
+                <input type="checkbox" id="requireInsurance" style="width:16px;height:16px"/>
+                <span>يشترط <strong>التسجيل في التأمينات الاجتماعية</strong> للقطاع الخاص</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- مدة الخدمة -->
+          <div class="card" style="margin-top:14px">
+            <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">📅 مدة الخدمة</div>
+            <div class="grid2">
+              <div class="field"><label>الحد الأدنى — حكومي (أشهر)</label><input id="minTenureGov" type="number" placeholder="1"/></div>
+              <div class="field"><label>الحد الأدنى — قطاع خاص (أشهر)</label><input id="minTenurePrivate" type="number" placeholder="3"/></div>
+              <div class="field"><label>الحد الأدنى — مقيم (أشهر)</label><input id="minTenureResident" type="number" placeholder="6"/></div>
+            </div>
+          </div>
+
+          <!-- ملاحظات الأهلية -->
+          <div class="card" style="margin-top:14px">
+            <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:10px">📝 ملاحظات شروط الأهلية</div>
+            <textarea id="eligibilityNotes" placeholder="أي شروط خاصة بهذه الجهة..." style="width:100%;min-height:80px;background:#0d1b2e;border:1px solid var(--border);border-radius:10px;padding:12px;color:#e0e6f0;font-size:13px;outline:none;font-family:inherit"></textarea>
+          </div>
+
+        
+          <hr style="border-color:var(--border);margin:20px 0">
+          <div style="font-size:13px;font-weight:700;color:var(--blue2);margin-bottom:12px">🌍 الجنسيات</div>
+          <div class="card">
+            <div style="font-size:14px;font-weight:700;color:#ef4444;margin-bottom:12px">🚫 جنسيات مرفوضة</div>
+            <div id="rejectedNatsList"></div>
+            <div class="spec-input-row" style="margin-top:10px">
+              <input id="rejNatInput" placeholder="مثال: سوري، يمني..."/>
+              <button class="btn btn-ghost btn-sm" onclick="addRejectedNat()">+ إضافة</button>
+            </div>
+          </div>
+          <div class="card" style="margin-top:12px">
+            <div style="font-size:14px;font-weight:700;color:#f59e0b;margin-bottom:12px">⚠️ جنسيات بشرط دفعة أولى</div>
+            <div id="condNatsList"></div>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+              <input id="condNatName" placeholder="الجنسية" style="flex:1;min-width:120px;padding:8px;background:#0d1b2e;border:1px solid var(--border);border-radius:8px;color:#fff;font-size:13px"/>
+              <input id="condNatPct" type="number" placeholder="% دفعة أولى" style="width:130px;padding:8px;background:#0d1b2e;border:1px solid var(--border);border-radius:8px;color:#fff;font-size:13px"/>
+              <button class="btn btn-ghost btn-sm" onclick="addCondNat()">+ إضافة</button>
+            </div>
+          </div>
+        
+        </div>
+
+
+      </div>
+    </div>
+
+
+    <!-- Agent Info Page -->
+    <div class="page" id="page-agent-info">
+      <div class="section-title"><div class="icon">👤</div>معلومات الوكيل</div>
+
+      <!-- معلومات الشركة -->
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">🏢 معلومات الشركة</div>
+        <div class="grid2">
+          <div class="field"><label>اسم الشركة</label><input id="aiCompanyName" placeholder="دقيقة كار"/></div>
+          <div class="field"><label>رقم الواتساب</label><input id="aiWhatsapp" type="tel" placeholder="966501234567"/></div>
+          <div class="field"><label>رقم الهاتف</label><input id="aiPhone" type="tel" placeholder="920001234"/></div>
+          <div class="field"><label>البريد الإلكتروني</label><input id="aiEmail" type="email" placeholder="info@daqeeqa.com"/></div>
+          <div class="field"><label>رابط الموقع الإلكتروني</label><input id="aiWebsite" placeholder="https://daqeeqa.com"/></div>
+          <div class="field"><label>انستقرام</label><input id="aiInstagram" placeholder="@daqeeqa"/></div>
+          <div class="field"><label>تويتر / X</label><input id="aiTwitter" placeholder="@daqeeqa"/></div>
+          <div class="field"><label>تيك توك</label><input id="aiTiktok" placeholder="@daqeeqa"/></div>
+        </div>
+        <div class="field" style="margin-top:10px"><label>أوقات العمل</label>
+          <textarea id="aiWorkingHours" placeholder="مثال: الأحد – الخميس: 9 صباحاً – 9 مساءً&#10;الجمعة: مغلق&#10;السبت: 10 صباحاً – 6 مساءً" style="min-height:70px"></textarea>
+        </div>
+        <div class="field" style="margin-top:10px"><label>رابط قوقل ماب</label>
+          <input id="aiGoogleMaps" placeholder="https://maps.google.com/?q=..." oninput="updateMapPreview()"/>
+        </div>
+        <div id="mapPreview" style="margin-top:10px;display:none">
+          <iframe id="mapFrame" width="100%" height="200" style="border:1px solid var(--border);border-radius:10px" allowfullscreen="" loading="lazy"></iframe>
+        </div>
+      </div>
+
+      <!-- تعليمات الوكيل -->
+      <div class="card" style="margin-top:16px">
+        <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">🤖 تعليمات الوكيل</div>
+        <div class="field"><label>أسلوب التحدث</label>
+          <select id="aiToneStyle">
+            <option value="formal">رسمي ومحترف</option>
+            <option value="friendly">ودي وقريب</option>
+            <option value="brief">مختصر ومباشر</option>
+          </select>
+        </div>
+        <div class="field" style="margin-top:10px"><label>تعليمات عامة للوكيل</label>
+          <textarea id="aiInstructions" placeholder="مثال: رحّب بالعميل باسمه، اشرح العروض بوضوح، لا تتردد في عرض بدائل..." style="min-height:90px"></textarea>
+        </div>
+        <div class="field" style="margin-top:10px"><label>الصلاحيات والقيود</label>
+          <textarea id="aiPermissions" placeholder="مثال: لا تعلن عن خصم بدون إذن المدير، لا ترسل أسعار التمويل التفصيلية قبل تأهيل العميل..." style="min-height:80px"></textarea>
+        </div>
+        <div class="field" style="margin-top:10px"><label>سياسات الشركة</label>
+          <textarea id="aiPolicies" placeholder="مثال: سياسة الإرجاع، شروط الضمان، إجراءات الشراء..." style="min-height:80px"></textarea>
+        </div>
+      </div>
+
+      <!-- رفع ملفات -->
+      <div class="card" style="margin-top:16px">
+        <div style="font-size:14px;font-weight:700;color:var(--blue2);margin-bottom:14px">📂 ملفات الوكيل</div>
+        <div style="font-size:12px;color:#8ab0d0;margin-bottom:12px">ارفع أي ملفات تريد إتاحتها للوكيل (كتالوجات، سياسات، أدلة تدريب...)</div>
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer">
+          📂 رفع ملف
+          <input type="file" id="agentInfoFileInput" multiple accept=".pdf,.xlsx,.xls,.docx,.doc,.png,.jpg,.jpeg" style="display:none" onchange="handleAgentInfoFiles(this)"/>
+        </label>
+        <div id="agentInfoFilesList" style="margin-top:12px"></div>
+      </div>
+
+      <div style="margin-top:16px;display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="saveAgentInfo()">💾 حفظ المعلومات</button>
+        <button class="btn btn-ghost" onclick="loadAgentInfoForm()">↺ إعادة تحميل</button>
+      </div>
+    </div>
+
+        <!-- Export -->
+    <div class="page" id="page-export">
+      <div class="section-title"><div class="icon">📤</div>تصدير البيانات للوكيل</div>
+      <div class="card" style="text-align:center;padding:32px">
+        <div style="font-size:48px;margin-bottom:16px">🤖</div>
+        <div style="font-size:16px;font-weight:700;color:#fff;margin-bottom:8px">تصدير بيانات السيارات</div>
+        <div style="font-size:13px;color:#8ab0d0;margin-bottom:24px;line-height:1.7">
+          اضغط الزر أدناه لتحميل ملف <strong>cars_data.js</strong><br/>
+          ضعه في نفس مجلد الوكيل وسيتم تحديث السيارات تلقائياً.
+        </div>
+        <button class="btn btn-primary" style="font-size:15px;padding:14px 28px" onclick="exportData()">📥 تحميل ملف البيانات</button>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:12px">📋 البيانات الحالية (JSON)</div>
+        <textarea id="jsonPreview" style="width:100%;background:#0d1b2e;border:1px solid var(--border);border-radius:10px;padding:12px;color:#8ab0d0;font-family:monospace;font-size:12px;min-height:200px;direction:ltr;outline:none" readonly></textarea>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <div class="modal-title">تعديل السيارة <button class="close-modal" onclick="closeModal()">✕</button></div>
+    <div class="grid2">
+      <div class="field"><label>الاسم *</label><input id="eCarName"/></div>
+      <div class="field"><label>الفئة</label><select id="eCarType"><option value="suv">SUV</option><option value="sedan">سيدان</option><option value="pickup">بيكاب</option><option value="hatchback">هاتشباك</option></select></div>
+      <div class="field"><label>سعر الكاش</label><input id="eCarCash" type="number"/></div>
+      <div class="field"><label>سعر التمويل</label><input id="eCarFinance" type="number"/></div>
+      <div class="field"><label>الشعار / الوصف</label><input id="eCarTag"/></div>
+      <div class="field"><label>إيموجي</label><input id="eCarEmoji"/></div>
+    </div>
+    <div class="field"><label>الضمان</label><input id="eCarWarranty" placeholder="مثال: ضمان 3 سنوات أو 100,000 كم"/></div>
+    <div class="field"><label>المواصفات</label><textarea id="eCarSpecs" placeholder="كل مواصفة في سطر"></textarea></div>
+    <div class="card" style="margin-top:10px">
+      <div style="font-size:13px;font-weight:700;color:var(--blue2);margin-bottom:10px">🎨 ألوان السيارة</div>
+      <div id="editColorsList"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <input id="editNewColorName" placeholder="اسم اللون..." style="flex:1;min-width:140px;padding:7px 10px;background:#0d1b2e;border:1px solid var(--border);border-radius:8px;color:#fff;font-size:13px"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();addColor()}"/>
+        <button class="btn btn-ghost btn-sm" onclick="addColor()">+ إضافة لون</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-success" onclick="saveEdit()">💾 حفظ التعديلات</button>
+      <button class="btn btn-ghost" onclick="closeModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Storage =====
+const STORAGE_KEY = "daqeeqa_cars_v2";
+const POLICY_KEY  = "daqeeqa_policy_v1";
+
+function loadCars(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]"); }catch(e){ return []; } }
+function saveCars(data){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+function loadPolicy(){ try{ return JSON.parse(localStorage.getItem(POLICY_KEY)||"{}"); }catch(e){ return {}; } }
+function savePolicy2(data){ localStorage.setItem(POLICY_KEY, JSON.stringify(data)); }
+
+// ===== Nav =====
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+  document.getElementById("page-"+id)?.classList.add("active");
+  const idx={"dashboard":0,"cars":1,"add-car":2,"banks":3,"agent-info":4,"export":5};
+  document.querySelectorAll(".nav-item")[idx[id]]?.classList.add("active");
+  if(id==="dashboard") renderDashboard();
+  if(id==="cars") renderCarsList();
+  if(id==="export") renderExport();
+  if(id==="add-car"){ resetForm(); document.getElementById("formTitle").textContent="إضافة سيارة جديدة"; }
+}
+
+// ===== Dashboard =====
+function renderDashboard(){
+  const cars=loadCars();
+  const sg=document.getElementById("statsGrid");
+  sg.innerHTML=`
+    <div class="stat-card"><div class="num">${cars.length}</div><div class="lbl">سيارة مضافة</div></div>
+    <div class="stat-card"><div class="num">${cars.filter(c=>c.images&&c.images.length>0).length}</div><div class="lbl">لديها صور</div></div>
+    <div class="stat-card"><div class="num">${cars.filter(c=>c.financePrice).length}</div><div class="lbl">سعر تمويل محدد</div></div>`;
+  const dcl=document.getElementById("dashCarsList");
+  if(!cars.length){dcl.innerHTML='<div style="color:#8ab0d0;font-size:14px">لا توجد سيارات بعد — <a href="#" onclick="showPage(\'add-car\')" style="color:var(--blue2)">أضف سيارة</a></div>';return;}
+  dcl.innerHTML=cars.map((c,i)=>`
+    <div class="car-row">
+      <div class="car-thumb">${c.images&&c.images[0]?`<img src="${c.images[0]}"/>`:(c.emoji||"🚗")}</div>
+      <div class="car-details"><div class="car-name">${c.name}</div><div class="car-prices">كاش: <span>${(c.cashPrice||c.price||0).toLocaleString('ar-SA')} ﷼</span> | تمويل: <span>${(c.financePrice||c.price||0).toLocaleString('ar-SA')} ﷼</span></div></div>
+    </div>`).join("");
+}
+
+// ===== Cars List =====
+function renderCarsList(){
+  const cars=loadCars();
+  const el=document.getElementById("carsList");
+  if(!cars.length){el.innerHTML='<div style="color:#8ab0d0;font-size:14px;margin-bottom:16px">لا توجد سيارات — اضغط إضافة سيارة جديدة</div>';return;}
+  el.innerHTML=cars.map((c,i)=>`
+    <div class="car-row">
+      <div class="car-thumb">${c.images&&c.images[0]?`<img src="${c.images[0]}"/>`:(c.emoji||"🚗")}</div>
+      <div class="car-details">
+        <div class="car-name">${c.name}</div>
+        <div class="car-prices">كاش: <span>${(c.cashPrice||c.price||0).toLocaleString('ar-SA')} ﷼</span> | تمويل: <span>${(c.financePrice||c.price||0).toLocaleString('ar-SA')} ﷼</span> | ${c.specs?.length||0} مواصفة | ${c.images?.length||0} صورة</div>
+      </div>
+      <div class="car-actions">
+        <button class="btn btn-ghost btn-sm" onclick="editCar(${i})">✏️ تعديل</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCar(${i})">🗑️ حذف</button>
+      </div>
+    </div>`).join("");
+}
+
+// ===== Specs =====
+let currentSpecs=[];
+function addSpec(){
+  const inp=document.getElementById("specInput");
+  const val=inp.value.trim(); if(!val) return;
+  if(!currentSpecs.includes(val)){ currentSpecs.push(val); renderSpecs(); }
+  inp.value=""; inp.focus();
+}
+function removeSpec(i){ currentSpecs.splice(i,1); renderSpecs(); }
+function renderSpecs(){
+  document.getElementById("specTags").innerHTML=currentSpecs.map((s,i)=>
+    `<span class="spec-tag">${s}<button onclick="removeSpec(${i})">×</button></span>`).join("");
+}
+
+// ===== Images =====
+let currentImages=[];
+function handleImages(inp){
+  const files=Array.from(inp.files);
+  files.forEach(file=>{
+    const reader=new FileReader();
+    reader.onload=e=>{ currentImages.push(e.target.result); renderImgPreview(); };
+    reader.readAsDataURL(file);
+  });
+}
+function removeImage(i){ currentImages.splice(i,1); renderImgPreview(); }
+function renderImgPreview(){
+  document.getElementById("imgPreview").innerHTML=currentImages.map((src,i)=>
+    `<div class="img-preview-item"><img src="${src}"/><button class="del-img" onclick="removeImage(${i})">×</button></div>`).join("");
+}
+
+// ===== Save Car =====
+function saveCar(){
+  const name=document.getElementById("carName").value.trim();
+  const cashPrice=parseInt(document.getElementById("carCashPrice").value)||0;
+  const financePrice=parseInt(document.getElementById("carFinancePrice").value)||0;
+  if(!name){showToast("أدخل اسم السيارة","error");return;}
+  if(!cashPrice){showToast("أدخل سعر الكاش","error");return;}
+  const car={
+    id: Date.now(),
+    name, cashPrice, financePrice,
+    price: cashPrice,
+    type: document.getElementById("carType").value,
+    tag: document.getElementById("carTag").value||"",
+    emoji: document.getElementById("carEmoji").value||"🚗",
+    warranty: document.getElementById("carWarranty").value||"",
+    specs: [...currentSpecs],
+    images: [...currentImages],
+    colors: JSON.parse(JSON.stringify(carColors))
+  };
+  const cars=loadCars(); cars.push(car); saveCars(cars);
+  showToast("✅ تم حفظ السيارة بنجاح");
+  resetForm(); showPage("cars");
+}
+
+function resetForm(){
+  ["carName","carCashPrice","carFinancePrice","carTag","carEmoji","carWarranty"].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=""; });
+  document.getElementById("carType").value="suv";
+  currentSpecs=[]; currentImages=[];
+  renderSpecs(); renderImgPreview();
+  document.getElementById("specTags").innerHTML="";
+  document.getElementById("imgPreview").innerHTML="";
+  colorsContext = "add";
+  carColors=[{name:"",images:[]}]; renderColorsList();
+}
+
+// ===== Delete =====
+function deleteCar(i){
+  if(!confirm("هل تريد حذف هذه السيارة؟")) return;
+  const cars=loadCars(); cars.splice(i,1); saveCars(cars);
+  renderCarsList(); showToast("🗑️ تم حذف السيارة");
+}
+
+// ===== Edit =====
+let editIdx=-1;
+function editCar(i){
+  editIdx=i;
+  const cars=loadCars(); const c=cars[i];
+  document.getElementById("eCarName").value=c.name||"";
+  document.getElementById("eCarCash").value=c.cashPrice||c.price||"";
+  document.getElementById("eCarFinance").value=c.financePrice||"";
+  document.getElementById("eCarTag").value=c.tag||"";
+  document.getElementById("eCarEmoji").value=c.emoji||"🚗";
+  document.getElementById("eCarType").value=c.type||"suv";
+  document.getElementById("eCarWarranty").value=c.warranty||"";
+  colorsContext = "edit";
+  carColors = JSON.parse(JSON.stringify(c.colors||[{name:c.color||"",images:[]}])); renderColorsList();
+  document.getElementById("eCarSpecs").value=(c.specs||[]).join("\n");
+  document.getElementById("editModal").classList.add("open");
+}
+function closeModal(){ document.getElementById("editModal").classList.remove("open"); }
+function saveEdit(){
+  const cars=loadCars(); const c=cars[editIdx];
+  c.name=document.getElementById("eCarName").value.trim();
+  c.cashPrice=parseInt(document.getElementById("eCarCash").value)||0;
+  c.financePrice=parseInt(document.getElementById("eCarFinance").value)||0;
+  c.price=c.cashPrice;
+  c.tag=document.getElementById("eCarTag").value;
+  c.emoji=document.getElementById("eCarEmoji").value||"🚗";
+  c.type=document.getElementById("eCarType").value;
+  c.warranty=document.getElementById("eCarWarranty").value;
+  c.colors=JSON.parse(JSON.stringify(carColors));
+  c.specs=document.getElementById("eCarSpecs").value.split("\n").filter(s=>s.trim());
+  saveCars(cars); closeModal(); renderCarsList(); showToast("✅ تم حفظ التعديلات");
+}
+
+// ===== Policy =====
+function loadPolicyForm(){
+  const p=loadPolicy();
+  document.getElementById("pMinAge").value=p.minAge||18;
+  document.getElementById("pMaxAge").value=p.maxAge||75;
+  document.getElementById("pSalGov").value=p.minSalaryGov||2000;
+  document.getElementById("pSalPrivM").value=p.minSalaryPrivateMale||3400;
+  document.getElementById("pSalPrivF").value=p.minSalaryPrivateFemale||3000;
+  document.getElementById("pDeduct1").value=Math.round((p.deductionNoObligations||0.45)*100);
+  document.getElementById("pDeduct2").value=Math.round((p.deductionWithPersonalAndProperty||0.60)*100);
+}
+function savePolicy(){
+  const p={
+    minAge:parseInt(document.getElementById("pMinAge").value)||18,
+    maxAge:parseInt(document.getElementById("pMaxAge").value)||75,
+    minSalaryGov:parseInt(document.getElementById("pSalGov").value)||2000,
+    minSalaryPrivateMale:parseInt(document.getElementById("pSalPrivM").value)||3400,
+    minSalaryPrivateFemale:parseInt(document.getElementById("pSalPrivF").value)||3000,
+    deductionNoObligations:(parseInt(document.getElementById("pDeduct1").value)||45)/100,
+    deductionWithPersonal:(parseInt(document.getElementById("pDeduct1").value)||45)/100,
+    deductionWithPersonalAndProperty:(parseInt(document.getElementById("pDeduct2").value)||60)/100,
+  };
+  savePolicy2(p); showToast("✅ تم حفظ السياسات");
+}
+
+// ===== Export =====
+function renderExport(){
+  const cars=loadCars();
+  const policy=loadPolicy();
+  const data={ cars, policy };
+  document.getElementById("jsonPreview").value=JSON.stringify(data,null,2);
+}
+
+function exportData(){
+  const cars=loadCars();
+  const policy=loadPolicy();
+  const js=`// دقيقة كار — بيانات السيارات والسياسات
+// تم التصدير: ${new Date().toLocaleDateString('ar-SA')}
+const CARS_DATA = ${JSON.stringify(cars, null, 2)};
+const POLICY_DATA = ${JSON.stringify(policy, null, 2)};
+if(typeof window !== 'undefined'){
+  window.DAQEEQA_CARS = CARS_DATA;
+  window.DAQEEQA_POLICY = POLICY_DATA;
+}`;
+  const blob=new Blob([js],{type:"application/javascript"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="cars_data.js"; a.click();
+  showToast("✅ تم تحميل ملف البيانات");
+}
+
+// ===== Toast =====
+function showToast(msg, type=""){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.className="toast"+(type?" "+type:"");
+  void t.offsetWidth; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),3000);
+}
+
+// ===== Documents =====
+const DOCS_KEY = "daqeeqa_docs_v1";
+const DEFAULT_DOCS = {
+  cash:              ["الهوية الوطنية / الإقامة","رخصة القيادة"],
+  gov_mohawal:       ["الهوية الوطنية","آخر كشف راتب","كشف حساب بنكي (3 أشهر)","رخصة القيادة"],
+  gov_nonmohawal:    ["الهوية الوطنية","آخر كشف راتب","كشف حساب بنكي (3 أشهر)","خطاب بيانات الراتب من جهة العمل","رخصة القيادة"],
+  private_mohawal:   ["الهوية الوطنية","كشف راتب (3 أشهر)","كشف حساب بنكي (6 أشهر)","عقد العمل","شهادة التأمينات الاجتماعية","رخصة القيادة"],
+  private_nonmohawal:["الهوية الوطنية","كشف راتب (3 أشهر)","كشف حساب بنكي (6 أشهر)","عقد العمل","شهادة التأمينات الاجتماعية","خطاب نقل الراتب للبنك","رخصة القيادة"]
+};
+function loadDocs(){ try{ return JSON.parse(localStorage.getItem(DOCS_KEY)||JSON.stringify(DEFAULT_DOCS)); }catch(e){ return DEFAULT_DOCS; } }
+function saveDocs2(d){ localStorage.setItem(DOCS_KEY, JSON.stringify(d)); }
+
+let currentDocs = loadDocs();
+
+function renderDocs(){
+  const map={
+    cash:'docsCash',
+    gov_mohawal:'docsGovMohawal',
+    gov_nonmohawal:'docsGovNonMohawal',
+    private_mohawal:'docsPrivateMohawal',
+    private_nonmohawal:'docsPrivateNonMohawal'
+  };
+  Object.entries(map).forEach(([type,elId])=>{
+    const el=document.getElementById(elId);
+    if(!el) return;
+    el.innerHTML=(currentDocs[type]||[]).map((d,i)=>
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#0d1b2e;border-radius:8px;margin-bottom:6px;font-size:13px;color:#e0e6f0">
+        <span>📎 ${d}</span>
+        <button onclick="removeDoc('${type}',${i})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:14px">×</button>
+      </div>`).join("");
+  });
+}
+
+function addDoc(type){
+  const ids={
+    cash:'docCashInput',
+    gov_mohawal:'docGovMohawalInput',
+    gov_nonmohawal:'docGovNonMohawalInput',
+    private_mohawal:'docPrivateMohawalInput',
+    private_nonmohawal:'docPrivateNonMohawalInput'
+  };
+  const inp=document.getElementById(ids[type]);
+  const val=inp.value.trim(); if(!val) return;
+  if(!currentDocs[type]) currentDocs[type]=[];
+  currentDocs[type].push(val); inp.value="";
+  renderDocs();
+}
+
+function removeDoc(type,i){ currentDocs[type].splice(i,1); renderDocs(); }
+
+function saveDocs(){
+  const keys=["cash","gov_mohawal","gov_nonmohawal","private_mohawal","private_nonmohawal"];
+  keys.forEach(k=>{ if(!currentDocs[k]) currentDocs[k]=DEFAULT_DOCS[k]||[]; });
+  saveDocs2(currentDocs);
+  showToast("✅ تم حفظ الأوراق المطلوبة");
+}
+
+// patch showPage to handle docs
+const _origShowPage = showPage;
+// Already defined, just extend the export
+const _origRenderExport = renderExport;
+renderExport = function(){
+  _origRenderExport();
+  const data = JSON.parse(document.getElementById("jsonPreview").value||"{}");
+  data.docs = loadDocs();
+  document.getElementById("jsonPreview").value = JSON.stringify(data, null, 2);
+};
+
+// patch showPage for docs
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+  document.getElementById("page-"+id)?.classList.add("active");
+  const idx={"dashboard":0,"cars":1,"add-car":2,"banks":3,"agent-info":4,"export":5};
+  document.querySelectorAll(".nav-item")[idx[id]]?.classList.add("active");
+  if(id==="dashboard") renderDashboard();
+  if(id==="cars") renderCarsList();
+  if(id==="export") renderExport();
+  if(id==="banks"){ closeBankEditor(); renderBankCards(); }
+  if(id==="agent-info"){ loadAgentInfoForm(); }
+  if(id==="add-car"){ resetForm(); document.getElementById("formTitle").textContent="إضافة سيارة جديدة"; }
+}
+
+// ===== Financing Offers =====
+const FIN_KEY = "daqeeqa_financing_v1";
+let pendingExcelOffers = [];
+
+function loadOffers(){ try{ return JSON.parse(localStorage.getItem(FIN_KEY)||"[]"); }catch(e){ return []; } }
+function saveOffers(d){ localStorage.setItem(FIN_KEY, JSON.stringify(d)); }
+
+function switchFinTab(tab){
+  ["excel","manual","pdf"].forEach(t=>{
+    const el=document.getElementById("finTab"+t.charAt(0).toUpperCase()+t.slice(1));
+    if(el) el.style.display = t===tab?"block":"none";
+    const btn=document.getElementById("tab"+t.charAt(0).toUpperCase()+t.slice(1)+"Btn");
+    if(btn) btn.className = t===tab?"btn btn-primary":"btn btn-ghost";
+  });
+  if(tab==="pdf") renderStoredPdf();
+}
+
+function parseExcelFile(input){
+  const file = input.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const wb = XLSX.read(e.target.result, {type:"binary"});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:""});
+      pendingExcelOffers = [];
+      // Skip header row if first cell looks like a label
+      const startRow = (rows[0] && typeof rows[0][0]==="string" && isNaN(rows[0][1])) ? 1 : 0;
+      rows.slice(startRow).forEach(r=>{
+        if(!r[0]) return;
+        pendingExcelOffers.push({
+          id: Date.now()+Math.random(),
+          bankName: String(r[0]||"").trim(),
+          mohawalRate: parseFloat(r[1])||0,
+          nonMohawalRate: parseFloat(r[2])||0,
+          period: parseInt(r[3])||60,
+          notes: String(r[4]||"").trim(),
+          active: true,
+          source: "excel"
+        });
+      });
+      // Preview table
+      let prev = `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
+        <tr style="background:#0d1b2e;color:var(--blue2)">
+          <th style="padding:8px;border:1px solid var(--border)">البنك</th>
+          <th style="padding:8px;border:1px solid var(--border)">محوّل %</th>
+          <th style="padding:8px;border:1px solid var(--border)">غير محوّل %</th>
+          <th style="padding:8px;border:1px solid var(--border)">المدة</th>
+          <th style="padding:8px;border:1px solid var(--border)">ملاحظات</th>
+        </tr>`;
+      pendingExcelOffers.forEach(o=>{
+        prev+=`<tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:8px;border:1px solid var(--border)">${o.bankName}</td>
+          <td style="padding:8px;border:1px solid var(--border);text-align:center">${o.mohawalRate}%</td>
+          <td style="padding:8px;border:1px solid var(--border);text-align:center">${o.nonMohawalRate}%</td>
+          <td style="padding:8px;border:1px solid var(--border);text-align:center">${o.period} شهر</td>
+          <td style="padding:8px;border:1px solid var(--border)">${o.notes}</td>
+        </tr>`;
+      });
+      prev+=`</table></div><div style="margin-top:8px;font-size:12px;color:#8ab0d0">${pendingExcelOffers.length} عرض جاهز للاستيراد</div>`;
+      document.getElementById("excelPreview").innerHTML = prev;
+      document.getElementById("excelImportBtn").style.display = pendingExcelOffers.length?"block":"none";
+    }catch(err){
+      document.getElementById("excelPreview").innerHTML=`<div style="color:var(--red);font-size:13px">❌ خطأ في قراءة الملف: ${err.message}</div>`;
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+
+function importExcelOffers(){
+  if(!pendingExcelOffers.length) return;
+  const existing = loadOffers();
+  const merged = [...existing, ...pendingExcelOffers];
+  saveOffers(merged);
+  pendingExcelOffers=[];
+  document.getElementById("excelPreview").innerHTML="";
+  document.getElementById("excelImportBtn").style.display="none";
+  document.getElementById("xlsxInput").value="";
+  renderOffersTable();
+  showToast(`✅ تم استيراد العروض بنجاح`);
+}
+
+function addOfferManual(){
+  const bank = document.getElementById("finBank").value.trim();
+  if(!bank){ showToast("أدخل اسم البنك","error"); return; }
+  const offer = {
+    id: Date.now(),
+    bankName: bank,
+    mohawalRate: parseFloat(document.getElementById("finRateMohawal").value)||0,
+    nonMohawalRate: parseFloat(document.getElementById("finRateNon").value)||0,
+    period: parseInt(document.getElementById("finPeriod").value)||60,
+    firstPmt: parseFloat(document.getElementById("finFirstPmt").value)||0,
+    lastPmt: parseFloat(document.getElementById("finLastPmt").value)||0,
+    notes: document.getElementById("finNotes").value.trim(),
+    active: true,
+    source: "manual"
+  };
+  const offers = loadOffers(); offers.push(offer); saveOffers(offers);
+  ["finBank","finRateMohawal","finRateNon","finPeriod","finFirstPmt","finLastPmt","finNotes"].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value="";
+  });
+  renderOffersTable();
+  showToast("✅ تم إضافة العرض");
+}
+
+function toggleOffer(i){
+  const offers=loadOffers(); offers[i].active=!offers[i].active; saveOffers(offers); renderOffersTable();
+}
+
+function deleteOffer(i){
+  if(!confirm("هل تريد حذف هذا العرض؟")) return;
+  const offers=loadOffers(); offers.splice(i,1); saveOffers(offers); renderOffersTable();
+  showToast("🗑️ تم حذف العرض");
+}
+
+function clearAllOffers(){
+  if(!confirm("هل تريد حذف جميع العروض؟")) return;
+  saveOffers([]); renderOffersTable(); showToast("🗑️ تم حذف جميع العروض");
+}
+
+function renderOffersTable(){
+  const offers=loadOffers();
+  const el=document.getElementById("offersTable"); if(!el) return;
+  if(!offers.length){
+    el.innerHTML='<div style="color:#8ab0d0;font-size:13px">لا توجد عروض بعد — أضف عرضاً أو ارفع ملف Excel</div>';
+    return;
+  }
+  let t=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
+    <tr style="background:#0d1b2e;color:var(--blue2)">
+      <th style="padding:10px 8px;border:1px solid var(--border)">#</th>
+      <th style="padding:10px 8px;border:1px solid var(--border)">البنك / الجهة</th>
+      <th style="padding:10px 8px;border:1px solid var(--border)">محوّل %</th>
+      <th style="padding:10px 8px;border:1px solid var(--border)">غير محوّل %</th>
+      <th style="padding:10px 8px;border:1px solid var(--border)">المدة</th>
+      <th style="padding:10px 8px;border:1px solid var(--border)">ملاحظات</th>
+      <th style="padding:10px 8px;border:1px solid var(--border)">الحالة</th>
+      <th style="padding:10px 8px;border:1px solid var(--border)">إجراء</th>
+    </tr>`;
+  offers.forEach((o,i)=>{
+    const bg = o.active?"":"opacity:0.45;";
+    t+=`<tr style="border-bottom:1px solid var(--border);${bg}">
+      <td style="padding:8px;border:1px solid var(--border);text-align:center;color:#8ab0d0">${i+1}</td>
+      <td style="padding:8px;border:1px solid var(--border);font-weight:600">${o.bankName}</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center;color:#22c55e">${o.mohawalRate||"—"}%</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center;color:#f59e0b">${o.nonMohawalRate||"—"}%</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center">${o.period||"—"} شهر</td>
+      <td style="padding:8px;border:1px solid var(--border);font-size:12px;color:#8ab0d0">${o.notes||"—"}</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center">
+        <span style="cursor:pointer;font-size:18px" onclick="toggleOffer(${i})" title="${o.active?"إيقاف":"تفعيل"}">${o.active?"✅":"⛔"}</span>
+      </td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center">
+        <button onclick="deleteOffer(${i})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:16px" title="حذف">🗑️</button>
+      </td>
+    </tr>`;
+  });
+  t+=`</table></div><div style="margin-top:8px;font-size:12px;color:#8ab0d0">${offers.filter(o=>o.active).length} عرض نشط من أصل ${offers.length}</div>`;
+  el.innerHTML=t;
+}
+
+// ===== PDF Viewer =====
+const PDF_KEY = "daqeeqa_pdf_v1";
+let pdfDoc = null, pdfPage = 1, pdfScale = 1.4, pdfDataUrl = null;
+
+async function handlePdfUpload(input){
+  const file = input.files[0]; if(!file) return;
+  const sizeMB = file.size / (1024*1024);
+  document.getElementById("pdfSizeWarn").style.display = sizeMB > 3 ? "block":"none";
+  const reader = new FileReader();
+  reader.onload = async function(e){
+    pdfDataUrl = e.target.result;
+    // Try to save to localStorage (may fail if too large)
+    try{
+      localStorage.setItem(PDF_KEY, JSON.stringify({ name: file.name, data: pdfDataUrl }));
+    }catch(err){ /* storage full — show in memory only */ }
+    document.getElementById("pdfFileName").textContent = file.name;
+    await loadPdfFromData(pdfDataUrl);
+    document.getElementById("pdfDropArea").style.display = "none";
+  };
+  reader.readAsDataURL(file);
+}
+
+async function loadPdfFromData(dataUrl){
+  if(!dataUrl || typeof pdfjsLib==="undefined") return;
+  try{
+    const binary = atob(dataUrl.split(",")[1]);
+    const arr = new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++) arr[i]=binary.charCodeAt(i);
+    pdfDoc = await pdfjsLib.getDocument({data: arr}).promise;
+    pdfPage = 1; pdfScale = 1.4;
+    document.getElementById("pdfViewerCard").style.display = "block";
+    renderPdfPage();
+  }catch(err){ showToast("❌ خطأ في فتح الملف: "+err.message,"error"); }
+}
+
+async function renderPdfPage(){
+  if(!pdfDoc) return;
+  const page = await pdfDoc.getPage(pdfPage);
+  const viewport = page.getViewport({scale: pdfScale});
+  const canvas = document.getElementById("pdfCanvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  await page.render({canvasContext:ctx, viewport}).promise;
+  document.getElementById("pdfPageInfo").textContent =
+    "صفحة " + pdfPage + " من " + pdfDoc.numPages;
+}
+
+function prevPdfPage(){ if(pdfPage>1){ pdfPage--; renderPdfPage(); } }
+function nextPdfPage(){ if(pdfDoc && pdfPage<pdfDoc.numPages){ pdfPage++; renderPdfPage(); } }
+function zoomPdf(delta){ pdfScale=Math.max(0.5,Math.min(3,pdfScale+delta)); renderPdfPage(); }
+
+function clearPdf(){
+  if(!confirm("هل تريد حذف الـ PDF المحفوظ؟")) return;
+  localStorage.removeItem(PDF_KEY);
+  pdfDoc=null; pdfDataUrl=null;
+  document.getElementById("pdfViewerCard").style.display="none";
+  document.getElementById("pdfDropArea").style.display="block";
+  document.getElementById("pdfInput").value="";
+  document.getElementById("pdfSizeWarn").style.display="none";
+  showToast("🗑️ تم حذف الـ PDF");
+}
+
+function renderStoredPdf(){
+  // Try to load from localStorage if viewer not yet shown
+  if(pdfDoc) return;
+  try{
+    const saved = JSON.parse(localStorage.getItem(PDF_KEY)||"null");
+    if(saved && saved.data){
+      pdfDataUrl = saved.data;
+      document.getElementById("pdfFileName").textContent = saved.name||"ملف PDF";
+      document.getElementById("pdfDropArea").style.display="none";
+      loadPdfFromData(pdfDataUrl);
+    }
+  }catch(e){}
+}
+
+// ===========================
+// ===== BANKS POLICY =====
+// ===========================
+const BANKS_KEY = "daqeeqa_banks_policy_v1";
+const SEG_LABELS = {
+  gov_mohawal:         "حكومي — محوّل ✅",
+  gov_nonmohawal:      "حكومي — غير محوّل ❌",
+  private_mohawal:     "قطاع خاص — محوّل ✅",
+  private_nonmohawal:  "قطاع خاص — غير محوّل ❌",
+  resident_mohawal:    "مقيم — محوّل ✅",
+  resident_nonmohawal: "مقيم — غير محوّل ❌"
+};
+const SEG_KEYS = Object.keys(SEG_LABELS);
+const DEFAULT_DOCS_PER_SEG = {
+  gov_mohawal:         ["الهوية الوطنية","تعريف راتب","كشف حساب 3 أشهر","خطاب تحويل راتب"],
+  gov_nonmohawal:      ["الهوية الوطنية","تعريف راتب","كشف حساب 6 أشهر"],
+  private_mohawal:     ["الهوية الوطنية","تعريف راتب","كشف حساب 3 أشهر","عقد عمل","شهادة تأمينات"],
+  private_nonmohawal:  ["الهوية الوطنية","تعريف راتب","كشف حساب 6 أشهر","عقد عمل","شهادة تأمينات","خطاب نقل راتب"],
+  resident_mohawal:    ["الإقامة","جواز السفر","تعريف راتب","كشف حساب 6 أشهر"],
+  resident_nonmohawal: ["الإقامة","جواز السفر","تعريف راتب","كشف حساب 12 شهراً"]
+};
+
+function defaultBank(name=""){
+  const segs={};
+  SEG_KEYS.forEach(k=>{ segs[k]={active:!k.startsWith("resident"),minSalary:k.startsWith("gov")?2000:k.startsWith("private")?3400:5000}; });
+  const docs={};
+  SEG_KEYS.forEach(k=>{ docs[k]=[...DEFAULT_DOCS_PER_SEG[k]]; });
+  const fs={
+    balloon:{active:false,splits:[{first:50,second:50},{first:30,second:70},{first:40,second:60}],
+      periods:[2,3,4],minSalary:0,minCar:0,maxCar:0,rate:0,notes:''}};
+  const elig={deductionTiers:{
+    noObligations:[{salaryFrom:0,salaryTo:10000,rate:45},{salaryFrom:10001,salaryTo:null,rate:50}],
+    personalOrRealestate:[{salaryFrom:0,salaryTo:10000,rate:55},{salaryFrom:10001,salaryTo:15000,rate:60},{salaryFrom:15001,salaryTo:null,rate:65}],
+    supportedRealestate:[{salaryFrom:0,salaryTo:10000,rate:55,support:100000},{salaryFrom:10001,salaryTo:15000,rate:65,support:150000},{salaryFrom:15001,salaryTo:null,rate:70,support:200000}]
+  },
+    rejectServiceStop:true,rejectMortgage:false,rejectViolations:false,requireInsurance:true,
+    minTenureGov:1,minTenurePrivate:3,minTenureResident:6,notes:''};
+  return {id:Date.now(),name,active:true,rateTiers:[],maxPeriod:60,ageMin:18,ageMax:75,financingSystems:fs,eligibility:elig,
+    segments:segs,docs,nationality:{rejected:[],conditional:[]},downPaymentMin:0,notes:"",
+    attachments:{excelName:"",excelData:null,pdfName:"",pdfData:null,internalNotes:""}};
+}
+
+function loadBanks(){ try{ return JSON.parse(localStorage.getItem(BANKS_KEY)||"[]"); }catch(e){ return []; } }
+function saveBanks(d){ localStorage.setItem(BANKS_KEY,JSON.stringify(d)); }
+
+// ── Bank Cards List ──
+function renderBankCards(){
+  const banks=loadBanks();
+  const el=document.getElementById("bankCards"); if(!el) return;
+  if(!banks.length){
+    el.innerHTML='<div style="color:#8ab0d0;font-size:14px;padding:24px">لا توجد جهات تمويل بعد — اضغط إضافة</div>'; return;
+  }
+  el.innerHTML=banks.map((b,i)=>{
+    const activeSegs=SEG_KEYS.filter(k=>b.segments?.[k]?.active).length;
+    return `<div class="card" style="margin-bottom:12px;display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <div style="font-size:15px;font-weight:700;color:#fff">${b.name||"بدون اسم"}</div>
+          <span style="font-size:11px;padding:3px 8px;border-radius:12px;background:${b.active?"#14532d":"#3b0f0f"};color:${b.active?"#4ade80":"#f87171"}">${b.active?"نشط":"غير نشط"}</span>
+        </div>
+        <div style="display:flex;gap:16px;font-size:12px;color:#8ab0d0;flex-wrap:wrap">
+          <span>📊 ${(b.rateTiers||[]).length} فئة سيارة</span>
+          <span>⏱️ ${b.maxPeriod||60} شهر</span>
+          <span>🎂 ${b.ageMin||18}–${b.ageMax||75} سنة</span>
+          <span>👥 ${activeSegs} فئة نشطة</span>
+          ${b.eligibility?.rejectServiceStop?"<span>🚫 إيقاف الخدمات مرفوض</span>":""}
+        </div>
+        ${b.notes?`<div style="font-size:12px;color:#8ab0d0;margin-top:6px">📝 ${b.notes}</div>`:""}
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="openBankEditor(${i})">✏️ تعديل</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="deleteBankCard(${i})">🗑️</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function deleteBankCard(i){
+  if(!confirm("هل تريد حذف هذه الجهة؟")) return;
+  const banks=loadBanks(); banks.splice(i,1); saveBanks(banks);
+  renderBankCards(); showToast("🗑️ تم الحذف");
+}
+
+// ── Editor ──
+let editingBankIdx = -1;  // -1 = new
+let editingBank = null;
+let activeEditorTab = 0;
+
+function openBankEditor(idx){
+  editingBankIdx = idx;
+  const banks = loadBanks();
+  editingBank = idx===-1 ? defaultBank() : JSON.parse(JSON.stringify(banks[idx]));
+  document.getElementById("banksListView").style.display="none";
+  document.getElementById("bankEditorView").style.display="block";
+  document.getElementById("editorTitle").textContent = idx===-1 ? "جهة تمويل جديدة" : editingBank.name;
+  activeEditorTab=0;
+  switchEditorTab(0);
+  populateEditorFields();
+}
+
+function closeBankEditor(){
+  document.getElementById("banksListView").style.display="block";
+  document.getElementById("bankEditorView").style.display="none";
+  editingBank=null; editingBankIdx=-1;
+}
+
+function switchEditorTab(t){
+  activeEditorTab=t;
+  for(let i=0;i<7;i++){
+    document.getElementById("editorTab"+i).style.display = i===t?"block":"none";
+    document.getElementById("etb"+i).className = i===t?"btn btn-primary btn-sm":"btn btn-ghost btn-sm";
+  }
+  if(t===1) renderSegmentsGrid();
+  if(t===2) renderRateTiersTable();
+  if(t===3) renderDocsAccordion();
+  if(t===4) renderAttachmentsTab();
+  if(t===5) renderFinancingSystemsTab();
+  if(t===6){ renderEligibilityTab(); renderNationalityLists(); }
+}
+
+function populateEditorFields(){
+  document.getElementById("ebName").value         = editingBank.name||"";
+  document.getElementById("ebActive").value       = editingBank.active?"1":"0";
+  renderRateTiersTable();
+  document.getElementById("ebAgeMin").value       = editingBank.ageMin||18;
+  document.getElementById("ebAgeMax").value       = editingBank.ageMax||75;
+  document.getElementById("ebPeriod").value       = editingBank.maxPeriod||60;
+  document.getElementById("ebDownPayment").value  = editingBank.downPaymentMin||0;
+  document.getElementById("ebNotes").value        = editingBank.notes||"";
+  document.getElementById("bAcceptViolations").value = editingBank.acceptViolations !== false ? "true" : "false";
+  document.getElementById("bAcceptCashback").value   = editingBank.acceptCashback === true ? "true" : "false";
+}
+
+function collectBasicFields(){
+  editingBank.name          = document.getElementById("ebName").value.trim();
+  editingBank.active        = document.getElementById("ebActive").value==="1";
+  editingBank.ageMin        = parseInt(document.getElementById("ebAgeMin").value)||18;
+  editingBank.ageMax        = parseInt(document.getElementById("ebAgeMax").value)||75;
+  editingBank.maxPeriod     = parseInt(document.getElementById("ebPeriod").value)||60;
+  editingBank.downPaymentMin= parseFloat(document.getElementById("ebDownPayment").value)||0;
+  editingBank.notes         = document.getElementById("ebNotes").value.trim();
+  editingBank.acceptViolations = document.getElementById("bAcceptViolations").value === "true";
+  editingBank.acceptCashback   = document.getElementById("bAcceptCashback").value === "true";
+  editingBank.attachments.internalNotes = (document.getElementById("ebInternalNotes")||{}).value||editingBank.attachments.internalNotes||"";
+}
+
+// ── Segments ──
+function renderSegmentsGrid(){
+  const el=document.getElementById("segmentsGrid"); if(!el) return;
+  el.innerHTML=SEG_KEYS.map(k=>{
+    const seg=editingBank.segments[k]||{active:false,minSalary:0};
+    return `<div class="card" style="margin-bottom:10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px">
+      <div style="flex:1;min-width:180px">
+        <div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:4px">${SEG_LABELS[k]}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
+          <input type="checkbox" id="seg_act_${k}" ${seg.active?"checked":""} onchange="toggleSegActive('${k}')"/>
+          مفعّل
+        </label>
+        <div style="display:flex;align-items:center;gap:6px">
+          <label style="font-size:12px;color:#8ab0d0">أدنى راتب:</label>
+          <input id="seg_sal_${k}" type="number" value="${seg.minSalary||0}" style="width:110px;padding:6px 8px;background:#0d1b2e;border:1px solid var(--border);border-radius:8px;color:#fff;font-size:13px"/>
+          <span style="font-size:12px;color:#8ab0d0">ر.س</span>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function toggleSegActive(k){
+  const chk=document.getElementById("seg_act_"+k);
+  if(!editingBank.segments[k]) editingBank.segments[k]={active:false,minSalary:0};
+  editingBank.segments[k].active = chk.checked;
+}
+
+function collectSegments(){
+  SEG_KEYS.forEach(k=>{
+    if(!editingBank.segments[k]) editingBank.segments[k]={active:false,minSalary:0};
+    const actEl=document.getElementById("seg_act_"+k);
+    const salEl=document.getElementById("seg_sal_"+k);
+    if(actEl) editingBank.segments[k].active=actEl.checked;
+    if(salEl) editingBank.segments[k].minSalary=parseInt(salEl.value)||0;
+  });
+}
+
+// ── Documents ──
+function renderDocsAccordion(){
+  const el=document.getElementById("docsAccordion"); if(!el) return;
+  el.innerHTML=SEG_KEYS.map(k=>{
+    const docs=editingBank.docs[k]||[];
+    const rows=docs.map((d,i)=>
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#0a1628;border-radius:6px;margin-bottom:4px;font-size:13px">
+        <span>📎 ${d}</span>
+        <button onclick="removeSegDoc('${k}',${i})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:15px">×</button>
+      </div>`).join("");
+    return `<div class="card" style="margin-bottom:10px">
+      <div style="font-size:13px;font-weight:700;color:var(--blue2);margin-bottom:10px">${SEG_LABELS[k]}</div>
+      <div id="docRows_${k}">${rows||'<div style="color:#8ab0d0;font-size:12px;padding:4px">لا توجد أوراق</div>'}</div>
+      <div class="spec-input-row" style="margin-top:8px">
+        <input id="docInp_${k}" placeholder="أضف ورقة..." style="font-size:13px"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();addSegDoc('${k}')}"/>
+        <button class="btn btn-ghost btn-sm" onclick="addSegDoc('${k}')">+ إضافة</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function addSegDoc(k){
+  const inp=document.getElementById("docInp_"+k); if(!inp) return;
+  const val=inp.value.trim(); if(!val) return;
+  if(!editingBank.docs[k]) editingBank.docs[k]=[];
+  editingBank.docs[k].push(val); inp.value="";
+  renderDocsAccordion();
+}
+
+function removeSegDoc(k,i){
+  editingBank.docs[k].splice(i,1);
+  renderDocsAccordion();
+}
+
+// ── Nationality ──
+function renderNationalityLists(){
+  // Rejected
+  const rejEl=document.getElementById("rejectedNatsList"); if(!rejEl) return;
+  const rej=editingBank.nationality?.rejected||[];
+  rejEl.innerHTML=rej.length?rej.map((n,i)=>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#1a0f0f;border-radius:6px;margin-bottom:4px;font-size:13px;color:#f87171">
+      <span>🚫 ${n}</span>
+      <button onclick="removeRejNat(${i})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:15px">×</button>
+    </div>`).join("") : '<div style="color:#8ab0d0;font-size:12px;padding:4px">لا توجد جنسيات مرفوضة</div>';
+
+  // Conditional
+  const condEl=document.getElementById("condNatsList");
+  const cond=editingBank.nationality?.conditional||[];
+  condEl.innerHTML=cond.length?cond.map((c,i)=>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#1a1200;border-radius:6px;margin-bottom:4px;font-size:13px;color:#fbbf24">
+      <span>⚠️ ${c.nat} — دفعة أولى ${c.pct}%</span>
+      <button onclick="removeCondNat(${i})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:15px">×</button>
+    </div>`).join("") : '<div style="color:#8ab0d0;font-size:12px;padding:4px">لا توجد شروط جنسية</div>';
+}
+
+function addRejectedNat(){
+  const inp=document.getElementById("rejNatInput"); const val=inp.value.trim(); if(!val) return;
+  if(!editingBank.nationality) editingBank.nationality={rejected:[],conditional:[]};
+  editingBank.nationality.rejected.push(val); inp.value=""; renderNationalityLists();
+}
+function removeRejNat(i){ editingBank.nationality.rejected.splice(i,1); renderNationalityLists(); }
+
+function addCondNat(){
+  const name=document.getElementById("condNatName").value.trim();
+  const pct=parseFloat(document.getElementById("condNatPct").value)||0;
+  if(!name) return;
+  if(!editingBank.nationality) editingBank.nationality={rejected:[],conditional:[]};
+  editingBank.nationality.conditional.push({nat:name,pct});
+  document.getElementById("condNatName").value=""; document.getElementById("condNatPct").value="";
+  renderNationalityLists();
+}
+function removeCondNat(i){ editingBank.nationality.conditional.splice(i,1); renderNationalityLists(); }
+
+// ── Attachments ──
+function renderAttachmentsTab(){
+  const att=editingBank.attachments||{};
+  // Excel
+  const exInfo=document.getElementById("ebExcelInfo");
+  const exDl=document.getElementById("ebExcelDlBtn");
+  const exDel=document.getElementById("ebExcelDelBtn");
+  if(att.excelData){ exInfo.textContent="📊 "+att.excelName; exDl.style.display="inline-flex"; exDel.style.display="inline-flex"; }
+  else { exInfo.textContent="لم يتم رفع ملف"; if(exDl)exDl.style.display="none"; if(exDel)exDel.style.display="none"; }
+  // PDF
+  const pdInfo=document.getElementById("ebPdfInfo");
+  const pdDl=document.getElementById("ebPdfDlBtn");
+  const pdDel=document.getElementById("ebPdfDelBtn");
+  if(att.pdfData){ pdInfo.textContent="📄 "+att.pdfName; pdDl.style.display="inline-flex"; pdDel.style.display="inline-flex"; }
+  else { pdInfo.textContent="لم يتم رفع ملف"; if(pdDl)pdDl.style.display="none"; if(pdDel)pdDel.style.display="none"; }
+  // Notes
+  const notesEl=document.getElementById("ebInternalNotes");
+  if(notesEl) notesEl.value=att.internalNotes||"";
+}
+
+function handleBankFile(type, input){
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    if(!editingBank.attachments) editingBank.attachments={excelName:"",excelData:null,pdfName:"",pdfData:null,internalNotes:""};
+    if(type==="excel"){ editingBank.attachments.excelName=file.name; editingBank.attachments.excelData=e.target.result; }
+    else { editingBank.attachments.pdfName=file.name; editingBank.attachments.pdfData=e.target.result; }
+    renderAttachmentsTab(); showToast("✅ تم رفع الملف");
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearBankFile(type){
+  if(!confirm("هل تريد حذف الملف؟")) return;
+  if(type==="excel"){ editingBank.attachments.excelName=""; editingBank.attachments.excelData=null; }
+  else { editingBank.attachments.pdfName=""; editingBank.attachments.pdfData=null; }
+  renderAttachmentsTab();
+}
+
+function downloadBankFile(type){
+  const att=editingBank.attachments||{};
+  const data=type==="excel"?att.excelData:att.pdfData;
+  const name=type==="excel"?att.excelName:att.pdfName;
+  if(!data) return;
+  const a=document.createElement("a"); a.href=data; a.download=name||("file."+(type==="excel"?"xlsx":"pdf")); a.click();
+}
+
+// ── Save ──
+function saveBankEditor(){
+  collectBasicFields();
+  collectSegments();
+  collectFinancingSystems();
+  collectEligibility();
+  if(!editingBank.name){ showToast("أدخل اسم الجهة","error"); return; }
+  const banks=loadBanks();
+  if(editingBankIdx===-1) banks.push(editingBank);
+  else banks[editingBankIdx]=editingBank;
+  saveBanks(banks);
+  showToast("✅ تم الحفظ");
+  closeBankEditor();
+  renderBankCards();
+}
+
+// ===== Rate Tiers =====
+let editingTierIdx = -1;
+
+function renderRateTiersTable(){
+  const el=document.getElementById("rateTiersTable"); if(!el) return;
+  const tiers=editingBank.rateTiers||[];
+  if(!tiers.length){
+    el.innerHTML='<div style="color:#8ab0d0;font-size:13px;padding:8px">لا توجد فئات بعد — اضغط إضافة فئة</div>'; return;
+  }
+  el.innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
+    <tr style="background:#0d1b2e;color:var(--blue2)">
+      <th style="padding:9px 8px;border:1px solid var(--border);text-align:right">نوع السيارة</th>
+      <th style="padding:9px 8px;border:1px solid var(--border)">دعم%</th>
+      <th style="padding:9px 8px;border:1px solid var(--border)">محوّل%</th>
+      <th style="padding:9px 8px;border:1px solid var(--border)">غير محوّل%</th>
+      <th style="padding:9px 8px;border:1px solid var(--border)">د.أولى محوّل%</th>
+      <th style="padding:9px 8px;border:1px solid var(--border)">د.أولى غير محوّل%</th>
+      <th style="padding:9px 8px;border:1px solid var(--border)">د.أخيرة محوّل%</th>
+      <th style="padding:9px 8px;border:1px solid var(--border)">د.أخيرة غير محوّل%</th>
+      <th style="padding:9px 8px;border:1px solid var(--border)">المدة</th>
+      <th style="padding:9px 8px;border:1px solid var(--border)">رسوم%</th>
+      <th style="padding:9px 8px;border:1px solid var(--border)">ملاحظات</th>
+      <th style="padding:9px 8px;border:1px solid var(--border)">إجراء</th>
+    </tr>
+    ${tiers.map((t,i)=>`<tr style="border-bottom:1px solid var(--border)">
+      <td style="padding:8px;border:1px solid var(--border);font-weight:600;color:#fff">${t.carCategory}</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center;color:#a78bfa">${t.supportRate?t.supportRate+"%":"—"}</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center;color:#4ade80">${t.mohawalRate||"—"}%</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center;color:#f59e0b">${t.nonMohawalRate||"—"}%</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center">${t.firstPaymentMohawal||0}%</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center">${t.firstPaymentNon||0}%</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center">${t.lastPaymentMohawal||0}%</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center">${t.lastPaymentNon||0}%</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center">${t.period||60} شهر</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center">${t.adminFee||0}%</td>
+      <td style="padding:8px;border:1px solid var(--border);font-size:11px;color:#8ab0d0">${t.notes||"—"}</td>
+      <td style="padding:8px;border:1px solid var(--border);text-align:center;white-space:nowrap">
+        <button onclick="openTierForm(${i})" style="background:none;border:none;color:var(--blue2);cursor:pointer;font-size:14px;margin-left:4px" title="تعديل">✏️</button>
+        <button onclick="deleteTier(${i})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px" title="حذف">🗑️</button>
+      </td>
+    </tr>`).join("")}
+  </table></div>`;
+}
+
+function openTierForm(idx){
+  editingTierIdx=idx;
+  document.getElementById("tierForm").style.display="block";
+  if(idx===-1){
+    document.getElementById("tierFormTitle").textContent="إضافة فئة جديدة";
+    ["tierCat","tierMohawal","tierNonMohawal","tierFirstPmt","tierLastPmtMohawal","tierLastPmtNon","tierPeriod","tierAdmin","tierNotes"].forEach(id=>{
+      const el=document.getElementById(id); if(el) el.value="";
+    });
+    document.getElementById("tierFirstPmtNon").value="";
+    document.getElementById("tierSupportRate").value="";
+    document.getElementById("tierPeriod").value=editingBank.maxPeriod||60;
+  } else {
+    const t=(editingBank.rateTiers||[])[idx];
+    document.getElementById("tierFormTitle").textContent="تعديل الفئة";
+    document.getElementById("tierCat").value       = t.carCategory||"";
+    document.getElementById("tierSupportRate").value = t.supportRate||0;
+    document.getElementById("tierMohawal").value   = t.mohawalRate||"";
+    document.getElementById("tierNonMohawal").value= t.nonMohawalRate||"";
+    document.getElementById("tierFirstPmt").value        = t.firstPaymentMohawal||0;
+    document.getElementById("tierFirstPmtNon").value     = t.firstPaymentNon||0;
+    document.getElementById("tierLastPmtMohawal").value  = t.lastPaymentMohawal||0;
+    document.getElementById("tierLastPmtNon").value      = t.lastPaymentNon||0;
+    document.getElementById("tierPeriod").value    = t.period||60;
+    document.getElementById("tierAdmin").value     = t.adminFee||0;
+    document.getElementById("tierNotes").value     = t.notes||"";
+  }
+  document.getElementById("tierForm").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function closeTierForm(){
+  document.getElementById("tierForm").style.display="none";
+  editingTierIdx=-1;
+}
+
+function saveTierForm(){
+  const cat=document.getElementById("tierCat").value.trim();
+  if(!cat){ showToast("أدخل نوع / فئة السيارة","error"); return; }
+  const tier={
+    carCategory: cat,
+    supportRate:   parseFloat(document.getElementById("tierSupportRate").value)||0,
+    mohawalRate:   parseFloat(document.getElementById("tierMohawal").value)||0,
+    nonMohawalRate:parseFloat(document.getElementById("tierNonMohawal").value)||0,
+    firstPaymentMohawal: parseFloat(document.getElementById("tierFirstPmt").value)||0,
+    firstPaymentNon:     parseFloat(document.getElementById("tierFirstPmtNon").value)||0,
+    lastPaymentMohawal:  parseFloat(document.getElementById("tierLastPmtMohawal").value)||0,
+    lastPaymentNon:      parseFloat(document.getElementById("tierLastPmtNon").value)||0,
+    period:        parseInt(document.getElementById("tierPeriod").value)||60,
+    adminFee:      parseFloat(document.getElementById("tierAdmin").value)||0,
+    notes:         document.getElementById("tierNotes").value.trim()
+  };
+  if(!editingBank.rateTiers) editingBank.rateTiers=[];
+  if(editingTierIdx===-1) editingBank.rateTiers.push(tier);
+  else editingBank.rateTiers[editingTierIdx]=tier;
+  closeTierForm();
+  renderRateTiersTable();
+  showToast("✅ تم حفظ الفئة");
+}
+
+function deleteTier(i){
+  if(!confirm("حذف هذه الفئة؟")) return;
+  editingBank.rateTiers.splice(i,1);
+  renderRateTiersTable();
+}
+
+// ===== Financing Systems Tab =====
+function renderFinancingSystemsTab(){
+  const fs = editingBank.financingSystems || {};
+  const bl = fs.balloon || {};
+
+  // Balloon
+  document.getElementById("balloonCarCategory").value = bl.carCategory||"";
+  document.getElementById("balloonActive").checked  = bl.active||false;
+  document.getElementById("balloonMinSalary").value = bl.minSalary||"";
+  document.getElementById("balloonMinCar").value    = bl.minCar||"";
+  document.getElementById("balloonMaxCar").value    = bl.maxCar||"";
+  document.getElementById("balloonRate").value      = bl.rate||"";
+  document.getElementById("balloonNotes").value     = bl.notes||"";
+
+  renderBalloonSplits();
+  renderBalloonPeriods();
+}
+
+function renderBalloonSplits(){
+  const bl = editingBank.financingSystems?.balloon || {};
+  const splits = bl.splits || [];
+  const el = document.getElementById("balloonSplitsList"); if(!el) return;
+  el.innerHTML = splits.map((s,i)=>
+    `<div style="display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0;padding:6px 12px;background:#0d1b2e;border:1px solid var(--border);border-radius:20px;font-size:13px;color:#fff">
+      <span style="color:#3b9eff;font-weight:700">${s.first}%</span>
+      <span style="color:#8ab0d0">—</span>
+      <span style="color:#f59e0b;font-weight:700">${s.second}%</span>
+      <button onclick="removeBalloonSplit(${i})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:14px;margin-right:2px">×</button>
+    </div>`).join("") || '<div style="color:#8ab0d0;font-size:12px">لا توجد نسب — أضف نسبة</div>';
+}
+
+function addBalloonSplit(){
+  const f=parseInt(document.getElementById("splitFirst").value)||0;
+  const s=parseInt(document.getElementById("splitSecond").value)||0;
+  if(!f||!s){ showToast("أدخل النسبتين","error"); return; }
+  if(!editingBank.financingSystems) editingBank.financingSystems={balloon:{splits:[],periods:[],carCategory:""}};
+  if(!editingBank.financingSystems.balloon.splits) editingBank.financingSystems.balloon.splits=[];
+  editingBank.financingSystems.balloon.splits.push({first:f,second:s});
+  document.getElementById("splitFirst").value=""; document.getElementById("splitSecond").value="";
+  renderBalloonSplits();
+}
+function removeBalloonSplit(i){ editingBank.financingSystems.balloon.splits.splice(i,1); renderBalloonSplits(); }
+
+function renderBalloonPeriods(){
+  const bl = editingBank.financingSystems?.balloon || {};
+  const periods = bl.periods || [];
+  const el = document.getElementById("balloonPeriodsList"); if(!el) return;
+  el.innerHTML = periods.map((p,i)=>
+    `<div style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#0d1b2e;border:1px solid var(--border);border-radius:20px;font-size:13px;color:#fff;margin-bottom:6px">
+      <span>${p} سنة</span>
+      <button onclick="removeBalloonPeriod(${i})" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:14px">×</button>
+    </div>`).join("") || '<div style="color:#8ab0d0;font-size:12px">لا توجد مدد</div>';
+}
+
+function addBalloonPeriod(){
+  const v=parseInt(document.getElementById("balloonPeriodInput").value)||0;
+  if(!v||v<1||v>10){ showToast("أدخل مدة صحيحة (1–10 سنوات)","error"); return; }
+  if(!editingBank.financingSystems.balloon.periods) editingBank.financingSystems.balloon.periods=[];
+  if(editingBank.financingSystems.balloon.periods.includes(v)){ showToast("هذه المدة موجودة بالفعل","error"); return; }
+  editingBank.financingSystems.balloon.periods.push(v);
+  editingBank.financingSystems.balloon.periods.sort((a,b)=>a-b);
+  document.getElementById("balloonPeriodInput").value="";
+  renderBalloonPeriods();
+}
+function removeBalloonPeriod(i){ editingBank.financingSystems.balloon.periods.splice(i,1); renderBalloonPeriods(); }
+
+function collectFinancingSystems(){
+  if(!editingBank.financingSystems) editingBank.financingSystems={balloon:{active:false,splits:[],periods:[],minSalary:0,minCar:0,maxCar:0,rate:0,carCategory:"",notes:""}};
+  const bl=editingBank.financingSystems.balloon;
+
+  bl.carCategory = document.getElementById("balloonCarCategory").value.trim();
+  bl.active    = document.getElementById("balloonActive").checked;
+  bl.minSalary = parseInt(document.getElementById("balloonMinSalary").value)||0;
+  bl.minCar    = parseInt(document.getElementById("balloonMinCar").value)||0;
+  bl.maxCar    = parseInt(document.getElementById("balloonMaxCar").value)||0;
+  bl.rate      = parseFloat(document.getElementById("balloonRate").value)||0;
+  bl.notes     = document.getElementById("balloonNotes").value.trim();
+}
+
+// ===== Eligibility Tab =====
+function renderEligibilityTab(){
+  const e = editingBank.eligibility || {};
+  renderDeductionTiers();
+
+  document.getElementById("rejectServiceStop").checked  = e.rejectServiceStop??true;
+  document.getElementById("rejectMortgage").checked     = e.rejectMortgage??false;
+  document.getElementById("rejectViolations").checked   = e.rejectViolations??false;
+  document.getElementById("requireInsurance").checked   = e.requireInsurance??true;
+  document.getElementById("minTenureGov").value     = e.minTenureGov??1;
+  document.getElementById("minTenurePrivate").value = e.minTenurePrivate??3;
+  document.getElementById("minTenureResident").value= e.minTenureResident??6;
+  document.getElementById("eligibilityNotes").value = e.notes||"";
+}
+
+function collectEligibility(){
+  if(!editingBank.eligibility) editingBank.eligibility={};
+  const e = editingBank.eligibility;
+  // deductionTiers auto-managed via addDeductRow/removeDeductRow
+
+  e.rejectServiceStop    = document.getElementById("rejectServiceStop").checked;
+  e.rejectMortgage       = document.getElementById("rejectMortgage").checked;
+  e.rejectViolations     = document.getElementById("rejectViolations").checked;
+  e.requireInsurance     = document.getElementById("requireInsurance").checked;
+  e.minTenureGov         = parseInt(document.getElementById("minTenureGov").value)||1;
+  e.minTenurePrivate     = parseInt(document.getElementById("minTenurePrivate").value)||3;
+  e.minTenureResident    = parseInt(document.getElementById("minTenureResident").value)||6;
+  e.notes                = document.getElementById("eligibilityNotes").value.trim();
+}
+
+// Init
+renderDashboard();
+// ===== Deduction Tiers =====
+function renderDeductionTiers(){
+  const e = editingBank.eligibility || {};
+  const dt = e.deductionTiers || {};
+  renderDeductTable('deductNoObligTable', dt.noObligations||[], 'noObl', false);
+  renderDeductTable('deductPersonalTable', dt.personalOrRealestate||[], 'personal', false);
+  renderDeductTable('deductSupportedTable', dt.supportedRealestate||[], 'supported', true);
+}
+function renderDeductTable(elId, rows, key, hasSupport){
+  const el=document.getElementById(elId); if(!el) return;
+  if(!rows.length){ el.innerHTML='<div style="color:#8ab0d0;font-size:12px;padding:6px">لا توجد شرائح — اضغط إضافة شريحة</div>'; return; }
+  const headers = hasSupport
+    ? ['من راتب','إلى راتب','نسبة الاستقطاع','قيمة الدعم','']
+    : ['من راتب','إلى راتب','نسبة الاستقطاع',''];
+  el.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:12px">
+    <tr style="background:#0d1b2e;color:var(--blue2)">${headers.map(h=>`<th style="padding:6px 8px;border:1px solid var(--border);text-align:right">${h}</th>`).join('')}</tr>
+    ${rows.map((r,i)=>`<tr>
+      <td style="padding:6px 8px;border:1px solid var(--border)">${r.salaryFrom?.toLocaleString('ar-SA')||0} ر.س</td>
+      <td style="padding:6px 8px;border:1px solid var(--border)">${r.salaryTo?r.salaryTo.toLocaleString('ar-SA')+'  ر.س':'مفتوح'}</td>
+      <td style="padding:6px 8px;border:1px solid var(--border);color:#4ade80;font-weight:700">${r.rate}%</td>
+      ${hasSupport?`<td style="padding:6px 8px;border:1px solid var(--border);color:#60a5fa">${r.support?.toLocaleString('ar-SA')||0} ر.س</td>`:''}
+      <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><button onclick="removeDeductRow('${key}',${i})" style="background:none;border:none;color:var(--red);cursor:pointer">🗑️</button></td>
+    </tr>`).join('')}
+  </table>`;
+}
+function addDeductRow(key){
+  if(!editingBank.eligibility) editingBank.eligibility={deductionTiers:{noObligations:[],personalOrRealestate:[],supportedRealestate:[]}};
+  if(!editingBank.eligibility.deductionTiers) editingBank.eligibility.deductionTiers={noObligations:[],personalOrRealestate:[],supportedRealestate:[]};
+  const dt=editingBank.eligibility.deductionTiers;
+  if(key==='noObl'){
+    const from=parseInt(document.getElementById('dn_from').value)||0;
+    const to=parseInt(document.getElementById('dn_to').value)||null;
+    const rate=parseFloat(document.getElementById('dn_rate').value)||0;
+    if(!rate){showToast('أدخل نسبة الاستقطاع','error');return;}
+    dt.noObligations.push({salaryFrom:from,salaryTo:to||null,rate});
+    document.getElementById('deductNoObligForm').style.display='none';
+    ['dn_from','dn_to','dn_rate'].forEach(id=>{document.getElementById(id).value='';});
+  } else if(key==='personal'){
+    const from=parseInt(document.getElementById('dp_from').value)||0;
+    const to=parseInt(document.getElementById('dp_to').value)||null;
+    const rate=parseFloat(document.getElementById('dp_rate').value)||0;
+    if(!rate){showToast('أدخل نسبة الاستقطاع','error');return;}
+    dt.personalOrRealestate.push({salaryFrom:from,salaryTo:to||null,rate});
+    document.getElementById('deductPersonalForm').style.display='none';
+    ['dp_from','dp_to','dp_rate'].forEach(id=>{document.getElementById(id).value='';});
+  } else if(key==='supported'){
+    const from=parseInt(document.getElementById('ds_from').value)||0;
+    const to=parseInt(document.getElementById('ds_to').value)||null;
+    const rate=parseFloat(document.getElementById('ds_rate').value)||0;
+    const support=parseInt(document.getElementById('ds_support').value)||0;
+    if(!rate){showToast('أدخل نسبة الاستقطاع','error');return;}
+    dt.supportedRealestate.push({salaryFrom:from,salaryTo:to||null,rate,support});
+    document.getElementById('deductSupportedForm').style.display='none';
+    ['ds_from','ds_to','ds_rate','ds_support'].forEach(id=>{document.getElementById(id).value='';});
+  }
+  renderDeductionTiers();
+}
+function removeDeductRow(key,i){
+  const dt=editingBank.eligibility?.deductionTiers;
+  if(!dt) return;
+  if(key==='noObl') dt.noObligations.splice(i,1);
+  else if(key==='personal') dt.personalOrRealestate.splice(i,1);
+  else if(key==='supported') dt.supportedRealestate.splice(i,1);
+  renderDeductionTiers();
+}
+
+// ===== Agent Info =====
+const AGENT_INFO_KEY = "daqeeqa_agent_info_v1";
+function loadAgentInfo(){ try{ return JSON.parse(localStorage.getItem(AGENT_INFO_KEY)||"{}"); }catch(e){ return {}; } }
+function saveAgentInfo(){
+  const d={
+    companyName: document.getElementById("aiCompanyName").value.trim(),
+    workingHours: document.getElementById("aiWorkingHours").value.trim(),
+    whatsapp: document.getElementById("aiWhatsapp").value.trim(),
+    phone: document.getElementById("aiPhone").value.trim(),
+    email: document.getElementById("aiEmail").value.trim(),
+    googleMapsUrl: document.getElementById("aiGoogleMaps").value.trim(),
+    websiteUrl: document.getElementById("aiWebsite").value.trim(),
+    instagram: document.getElementById("aiInstagram").value.trim(),
+    twitter: document.getElementById("aiTwitter").value.trim(),
+    tiktok: document.getElementById("aiTiktok").value.trim(),
+    toneStyle: document.getElementById("aiToneStyle").value,
+    generalInstructions: document.getElementById("aiInstructions").value.trim(),
+    permissions: document.getElementById("aiPermissions").value.trim(),
+    policies: document.getElementById("aiPolicies").value.trim(),
+    files: agentInfoFiles
+  };
+  localStorage.setItem(AGENT_INFO_KEY, JSON.stringify(d));
+  showToast("✅ تم حفظ معلومات الوكيل");
+}
+let agentInfoFiles = [];
+function loadAgentInfoForm(){
+  const d = loadAgentInfo();
+  agentInfoFiles = d.files || [];
+  document.getElementById("aiCompanyName").value = d.companyName||"";
+  document.getElementById("aiWorkingHours").value = d.workingHours||"";
+  document.getElementById("aiWhatsapp").value = d.whatsapp||"";
+  document.getElementById("aiPhone").value = d.phone||"";
+  document.getElementById("aiEmail").value = d.email||"";
+  document.getElementById("aiGoogleMaps").value = d.googleMapsUrl||"";
+  document.getElementById("aiWebsite").value = d.websiteUrl||"";
+  document.getElementById("aiInstagram").value = d.instagram||"";
+  document.getElementById("aiTwitter").value = d.twitter||"";
+  document.getElementById("aiTiktok").value = d.tiktok||"";
+  document.getElementById("aiToneStyle").value = d.toneStyle||"friendly";
+  document.getElementById("aiInstructions").value = d.generalInstructions||"";
+  document.getElementById("aiPermissions").value = d.permissions||"";
+  document.getElementById("aiPolicies").value = d.policies||"";
+  updateMapPreview();
+  renderAgentInfoFiles();
+}
+function updateMapPreview(){
+  const url = document.getElementById("aiGoogleMaps")?.value?.trim();
+  const preview = document.getElementById("mapPreview");
+  const frame = document.getElementById("mapFrame");
+  if(!preview||!frame) return;
+  if(url && (url.includes("google.com/maps")||url.includes("goo.gl"))){
+    const embedUrl = url.replace("/maps/","/maps/embed/v1/place?key=AIzaSyD-no-valid-but-shows-iframe&q=").replace("?q=","?q=");
+    frame.src = url.includes("embed") ? url : url + (url.includes("?")?"&":"?") + "output=embed";
+    preview.style.display="block";
+  } else {
+    preview.style.display="none";
+  }
+}
+function handleAgentInfoFiles(input){
+  Array.from(input.files).forEach(f=>{
+    const reader = new FileReader();
+    reader.onload = e => {
+      agentInfoFiles.push({name:f.name,data:e.target.result,type:f.type,size:f.size});
+      renderAgentInfoFiles();
+    };
+    reader.readAsDataURL(f);
+  });
+}
+function renderAgentInfoFiles(){
+  const el=document.getElementById("agentInfoFilesList"); if(!el) return;
+  if(!agentInfoFiles.length){ el.innerHTML='<div style="color:#8ab0d0;font-size:12px">لا توجد ملفات</div>'; return; }
+  el.innerHTML=agentInfoFiles.map((f,i)=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#0d1b2e;border:1px solid var(--border);border-radius:8px;margin-bottom:6px">
+      <div>
+        <span style="font-size:13px;color:#fff">${f.name}</span>
+        <span style="font-size:11px;color:#8ab0d0;margin-right:8px">${(f.size/1024).toFixed(0)} KB</span>
+      </div>
+      <button onclick="removeAgentFile(${i})" style="background:none;border:none;color:var(--red);cursor:pointer">🗑️</button>
+    </div>`).join("");
+}
+function removeAgentFile(i){ agentInfoFiles.splice(i,1); renderAgentInfoFiles(); }
+
+// ===== Tiers File Upload =====
+function handleTiersFileUpload(input, type){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    if(!editingBank) return;
+    editingBank.rateTiersFile = {name:file.name, data:e.target.result, type};
+    const el = document.getElementById("tiersFileStatus");
+    if(el) el.textContent = "✅ " + file.name;
+    showToast("✅ تم رفع ملف نسب المرابحة");
+  };
+  reader.readAsDataURL(file);
+}
+
+// ===== Car Colors =====
+let carColors = [];
+let colorsContext = "add"; // "add" or "edit"
+function addColor(){
+  const nameElId = colorsContext==="edit" ? "editNewColorName" : "newColorName";
+  const name = document.getElementById(nameElId)?.value?.trim();
+  if(!name){ showToast("أدخل اسم اللون","error"); return; }
+  carColors.push({name, images:[]});
+  const nameEl = document.getElementById(nameElId);
+  if(nameEl) nameEl.value="";
+  renderColorsList();
+}
+function removeColor(i){ carColors.splice(i,1); renderColorsList(); }
+function renderColorsList(){
+  const elId = colorsContext==="edit" ? "editColorsList" : "colorsList";
+  const el=document.getElementById(elId); if(!el) return;
+  if(!carColors.length){ el.innerHTML='<div style="color:#8ab0d0;font-size:12px;padding:6px">لا توجد ألوان — أضف لوناً</div>'; return; }
+  el.innerHTML=carColors.map((c,i)=>`
+    <div style="background:#0d1b2e;border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-weight:600;color:#fff">🎨 ${c.name}</span>
+        <button type="button" onclick="removeColor(${i})" style="background:none;border:none;color:var(--red);cursor:pointer">🗑️</button>
+      </div>
+      <label class="btn btn-ghost btn-sm" style="cursor:pointer;font-size:12px">
+        📸 إضافة صور
+        <input type="file" accept="image/*" multiple style="display:none" onchange="addColorImages(${i},this)"/>
+      </label>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+        ${c.images.map((img,j)=>`<div style="position:relative"><img src="${img}" style="width:60px;height:45px;object-fit:cover;border-radius:6px;cursor:pointer" onclick="viewImg('${img}')"/><button type="button" onclick="removeColorImage(${i},${j})" style="position:absolute;top:-4px;right:-4px;background:var(--red);border:none;border-radius:50%;width:16px;height:16px;color:#fff;font-size:10px;cursor:pointer;padding:0">×</button></div>`).join("")}
+      </div>
+    </div>`).join("");
+}
+function addColorImages(colorIdx, input){
+  Array.from(input.files).forEach(f=>{
+    const reader=new FileReader();
+    reader.onload=e=>{carColors[colorIdx].images.push(e.target.result);renderColorsList();};
+    reader.readAsDataURL(f);
+  });
+}
+function removeColorImage(ci,ii){carColors[ci].images.splice(ii,1);renderColorsList();}
+function viewImg(src){ window.open(src,"_blank"); }
+
+</script>
+</body>
+</html>
